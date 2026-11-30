@@ -83,10 +83,11 @@ Future<ProcessResult> _runHook(
       .parent
       .parent
       .parent;
+  final dartExecutableName = Platform.isWindows ? 'dart.exe' : 'dart';
   final dartExecutable = File(
     '${flutterRoot.path}${Platform.pathSeparator}bin'
     '${Platform.pathSeparator}cache${Platform.pathSeparator}dart-sdk'
-    '${Platform.pathSeparator}bin${Platform.pathSeparator}dart.exe',
+    '${Platform.pathSeparator}bin${Platform.pathSeparator}$dartExecutableName',
   ).path;
   final process = await Process.start(dartExecutable, [scriptPath]);
   process.stdin.write(jsonEncode(payload));
