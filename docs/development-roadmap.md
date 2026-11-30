@@ -19,10 +19,8 @@ the protocol does not complete any MVP milestone; execution remains pending.
 
 ## Foundation already present
 
-- [x] Home `data/domain/presentation` example loads cities with Riverpod 2
-  `NotifierProvider`, `AsyncValue`, and localized retry UI.
-- [x] GetIt/Injectable composes dependencies; a provider resolves `GetCities`,
-  while GoRouter constructs `HomeScreen` under the app's `ProviderScope`.
+- [x] GetIt/Injectable composition and Riverpod presentation infrastructure exist.
+  The inherited city-loading demo was removed on 2026-11-30.
 - [x] Starter network/cache/connectivity/offline-write queue, session, permission,
   localization, theme, and Widgetbook infrastructure exists.
 - [x] Provider, service, widget, and setup test sources exist. This records their
@@ -138,3 +136,13 @@ Follow [code standards](code-standards.md) and the
 [current/target architecture](system-architecture.md): Riverpod owns feature
 state, GetIt/Injectable composes dependencies, and router/widget boundaries own
 navigation and one-shot UI effects.
+
+## Planned extension: Vietnamese banknote recognition
+
+Selected model: [YOLO26 Vietnamese Money](https://huggingface.co/DangKhoa09/yolo26-vietnamese-money/tree/main), initially evaluate `best.onnx`; `best.pt` is for reference/export. Scope: one note, nine denominations, continuous offline scanning with Vietnamese speech and duplicate suppression. M02 structural audit and M05 domain are implemented; M03/M06 Android spike and M07 temporal logic are in progress. Full UI/voice and quality acceptance remain pending. Licensing metadata conflict and shared ONNX native library with Sherpa are unresolved integration points; no candidate-selection task remains. See [feature plan](../tasks/prd-vietnamese-banknote-recognition.md).
+
+## Banknote integration backlog
+
+User requested a main-app integration plan after successful camera trial. Tasks I01–I09 in [feature plan section10](../tasks/prd-vietnamese-banknote-recognition.md#10-kế-hoạch-tích-hợp-vào-seemate-chính--2026-11-30) cover gated internal build, shared runtime, mode/state, single camera consumer, UI, commands, regression and acceptance. These tasks are planned, not complete. Production licensing/quality gates remain open.
+
+Banknote I01–I06 internal integration source implemented. I07 verification recorded in integrated-test report; I08 physical regression of integrated APK and I09 release gates remain open. Do not equate the earlier isolated camera confirmation with acceptance of this integrated build.

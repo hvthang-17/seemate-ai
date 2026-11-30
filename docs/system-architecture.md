@@ -1,98 +1,31 @@
 # System architecture
 
-The current implementation is a Riverpod 2 starter foundation with a Home
-city-loading example. The diagrams in the current-implementation sections
-describe checked-in code. The camera/AI section is a target design, pending
-implementation and validation against the [PRD](../tasks/prd-seemate-ai.md).
+The current Android app coordinates camera recognition, target search, OCR,
+Vietnamese speech and local settings. See [evaluation reports](evaluation/text_speech/n3-03-voice-commands.md)
+for device evidence and remaining validation.
 
-## Feature flow
+## Feature flow and state ownership
 
-```mermaid
-flowchart LR
-    UI["HomeScreen / ConsumerWidget"] -->|"watch state / read actions"| VM["homeCitiesProvider / HomeCitiesNotifier"]
-    VM --> UC["GetCities"]
-    UC --> RC["CityRepository contract"]
-    RI["CityRepositoryImpl"] -. implements .-> RC
-    RI --> DS["CityApi / Dio"]
-    VM --> RS["AsyncValue of city list, or null before first load"]
-    RS --> UI
-    GP["getCitiesProvider"] -->|"resolve"| DI["GetIt / Injectable"]
-    DI -->|"supply GetCities"| UC
-    VM -->|"read dependency"| GP
-```
+[AssistanceScreen](../lib/features/assistance/presentation/assistance_screen.dart)
+watches `assistanceNotifierProvider` and invokes notifier actions. The notifier
+owns typed assistance state and calls replaceable detector, OCR and speech
+contracts. Camera sessions bound frame processing and reject stale results.
 
-Dependencies point toward domain code. The data layer implements domain
-contracts; presentation never depends directly on Dio or Hive.
-
-## State ownership
-
-```mermaid
-flowchart TD
-    PS["App ProviderScope"] --> HP["homeCitiesProvider"]
-    HP --> N["HomeCitiesNotifier"]
-    N --> ST["Immutable async state"]
-    UI["ConsumerWidget / Consumer"] -->|"ref.watch"| HP
-    UI -->|"ref.read notifier action"| N
-    DP["Derived provider when needed"] -->|"ref.watch"| HP
-```
-
-- Widget-only interaction state stays local.
-- Feature state lives in Riverpod providers/notifiers. Home's provider is not
-  auto-disposed; it remains in the app's provider container across route exits.
-- New features must choose their lifetime explicitly. Auto-dispose requires
-  matching Riverpod 2 provider/notifier types and owned-resource cleanup; a
-  GoRouter route does not automatically create a provider scope.
-- Existing shared infrastructure lives in GetIt lazy singletons. Derived
-  reactive state belongs in providers using `ref.watch`.
-
-## Async request sequence
-
-```mermaid
-sequenceDiagram
-    participant U as User
-    participant S as HomeScreen
-    participant V as HomeCitiesNotifier
-    participant P as getCitiesProvider
-    participant C as GetCities
-    participant R as CityRepository
-    U->>S: Tap Load cities
-    S->>V: loadCities()
-    V-->>S: AsyncLoading
-    V->>P: ref.read dependency
-    P-->>V: GetCities from GetIt
-    V->>C: call()
-    C->>R: getCities()
-    alt success
-        R-->>V: Right(cities)
-        V-->>S: AsyncData(cities)
-    else failure
-        R-->>V: Left(NetworkError)
-        V-->>S: AsyncError(error)
-        S-->>U: Localized generic error + Retry
-    end
-```
+Widget-only interaction state stays local. Feature state lives in Riverpod;
+shared infrastructure uses GetIt. Choose provider lifetimes explicitly and
+release owned resources with `ref.onDispose`. Routes do not create provider scopes.
 
 ## App composition
 
-[`initializeFlutterApp`](../lib/app.dart) initializes Flutter bindings, Firebase, Hive, Injectable,
-cache, connectivity, offline queue, error reporting, and analytics before
-mounting `ProviderScope(child: App())`. `AppView` supplies
-`AppRouter.routerConfig` to `MaterialApp.router` under that scope.
+[Bootstrap](../lib/app.dart) initializes Hive, Injectable, cache, connectivity,
+offline queue and error handlers before mounting `ProviderScope`. Android
+provider overrides select the camera, detector, OCR, speech, voice-command and
+local-preference adapters. Analytics uses an empty composite provider.
 
-GoRouter owns navigation. The current `/` route builds `const HomeScreen()`.
-`HomeScreen` watches `homeCitiesProvider`; its notifier reads
-`getCitiesProvider`, which resolves `GetCities` from GetIt. Injectable composes
-the use case, repository, and API dependencies. Riverpod owns the notifier;
-the route does not inject a separate view-model instance.
-
-Sources: [router](../lib/core/router/router.dart),
-[Home providers](../lib/features/home/presentation/home_providers.dart), and
-[DI composition](../lib/core/di/get_it.dart). Tests override the dependency
-provider instead of requiring production GetIt setup.
-
-The current bootstrap still initializes starter Firebase/analytics services.
-The PRD's MVP policy to disable telemetry has not yet been implemented; it is
-part of the target design, not an existing offline/privacy guarantee.
+[GoRouter](../lib/core/router/router.dart) builds
+`FirstUseGuide(child: AssistanceScreen())` at `/` and settings at `/settings`.
+The inherited city demo has been removed. Riverpod owns notifiers; routes do
+not inject separate notifier instances. Tests override adapter providers.
 
 ## Existing service state and cleanup
 
@@ -166,3 +99,7 @@ flowchart TD
 
 This design requires physical-device camera/voice, TalkBack, offline, quality,
 and performance checks before it can be described as implemented or validated.
+
+## Banknote integration
+
+AssistanceMode.banknoteRecognition routes the shared camera session frames to the banknote notifier; object/OCR paths retain their own consumers. A lazy factory owns each ONNX session, released on mode exit/suspend. TTS is borrowed from speechCoordinatorProvider; STT suspends announcements and stale repeats are rejected. The isolated internal build uses verified shared ORT with Sherpa and all model assets; distribution and full quality acceptance remain pending.

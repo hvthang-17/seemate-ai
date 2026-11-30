@@ -42,8 +42,8 @@ không mở rộng ngay thành giao diện hoàn chỉnh.
 
 - [Code standards](code-standards.md), [architecture](system-architecture.md):
   ranh giới state/DI và phần camera/AI chỉ là target design.
-- [Home providers](../lib/features/home/presentation/home_providers.dart) và
-  [provider tests](../test/features/home/home_providers_test.dart): cách đọc
+- [Assistance providers](../lib/features/assistance/presentation/assistance_providers.dart) và
+  [assistance tests](../test/features/assistance/assistance_screen_test.dart): cách đọc
   dependency và override bằng fake.
 - [Permission contract](../lib/core/permissions/permission_service.dart): enum
   quyền hiện có; không thêm hệ thống xin quyền cạnh tranh với N1.

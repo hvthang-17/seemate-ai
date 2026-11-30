@@ -27,7 +27,7 @@ Ba sản phẩm bàn giao riêng biệt:
 | --- | --- | --- |
 | Dart bất đồng bộ và ownership | `Future`, stream, xử lý lỗi, cancellation; không trả kết quả sang session mới | Fake detector trả chậm; đóng session rồi hoàn tất fake; chứng minh kết quả cũ không được phát |
 | Clean Architecture và contract | Domain không phụ thuộc camera/runtime; data adapter thực thi contract; GetIt chỉ tại composition | Vẽ luồng frame → detector adapter → domain result → N1, chỉ rõ kiểu vào/ra và owner |
-| Riverpod 2 cơ bản | Đọc được cách N1 gọi use case qua provider, override fake khi test | Đọc Home provider tests và giải thích vì sao module không tự tạo notifier/UI thứ hai |
+| Riverpod 2 cơ bản | Đọc được cách N1 gọi use case qua provider, override fake khi test | Đọc assistance tests và giải thích vì sao module không tự tạo notifier/UI thứ hai |
 | Object detection | Phân biệt classification và detection, class ID/label, confidence, bounding box, NMS | Đọc metadata model, xuất bảng object key → class ID → label → trạng thái hỗ trợ |
 | Tensor input/output | Shape, dtype, normalization/quantization, channel order, output tensors | Ghi hợp đồng tensor của đúng artifact; test fixture có kích thước/giá trị sai trả typed failure |
 | Hệ tọa độ ảnh | Pixel plane/stride, rotation, resize, crop hoặc letterbox; phép biến đổi ngược | Tạo box tổng hợp ở trái/giữa/phải; chứng minh mapping đúng qua mọi rotation mà G0 hỗ trợ |
@@ -43,11 +43,9 @@ chép code API từ phiên bản khác rồi tự sửa file cấu hình của N
 
 Đọc mã có sẵn theo thứ tự:
 
-- [GetCities](../lib/features/home/domain/use_cases/get_cities.dart): use case.
-- [CityRepository](../lib/features/home/domain/repositories/city_repository.dart)
-  và [implementation](../lib/features/home/data/repositories/city_repository_impl.dart): ranh giới domain/data.
-- [Home providers](../lib/features/home/presentation/home_providers.dart) và
-  [provider tests](../test/features/home/home_providers_test.dart): dependency override.
+- [Detection contract](../lib/shared/assistance_contracts/object_detection_contract.dart): ranh giới domain/data.
+- [Assistance providers](../lib/features/assistance/presentation/assistance_providers.dart) và
+  [assistance tests](../test/features/assistance/assistance_screen_test.dart): dependency override.
 - [Kiến trúc mục tiêu](system-architecture.md#target-design-camera-and-ai-assistance-not-implemented): luồng assistance dự kiến.
 
 ## 3. Phạm vi file và chức năng cần code

@@ -82,7 +82,7 @@ The MVP combines three AI-assisted flows in one accessible app: object detection
 - [ ] “Đọc văn bản” captures one suitable image for on-demand OCR using the bundled Google ML Kit Text Recognition v2 Latin-script model.
 - [ ] The app displays the extracted text in a readable, selectable result area and passes it to Android Text-to-Speech in Vietnamese.
 - [ ] “Dừng đọc” immediately stops active Text-to-Speech playback.
-- [ ] The Stop reading touch control remains reachable during playback; voice-stop behavior is checked with TTS and TalkBack active.
+- [ ] The microphone touch area remains reachable during playback as the pause control; voice-stop behavior is checked with TTS and TalkBack active.
 - [ ] Empty or unusable OCR output produces a spoken suggestion to improve lighting, focus, framing, or distance.
 - [ ] The app does not claim verbatim accuracy when OCR confidence or quality is insufficient.
 - [ ] `flutter analyze` and OCR-state/widget tests pass.
@@ -142,7 +142,7 @@ The MVP combines three AI-assisted flows in one accessible app: object detection
 
 ## 6. Design Considerations
 
-- Design for non-visual operation first: TalkBack labels, clear focus order, large touch targets, concise Vietnamese spoken prompts, and an unambiguous Stop reading control.
+- Design for non-visual operation first: TalkBack labels, clear focus order, large touch targets, concise Vietnamese spoken prompts, and an unambiguous microphone touch-to-pause control.
 - Avoid continuous or overly frequent speech. Announcements must be interruptible and duplicate suppression must be configurable.
 - Show the camera preview and textual result for low-vision users and testers, but do not require visual interpretation to complete a core flow.
 - Communicate uncertainty plainly: for example, “Không nhận diện rõ. Hãy đưa camera gần hơn hoặc tăng ánh sáng.”
@@ -354,3 +354,19 @@ a recorded purpose and permitted data scope.
 - [Flutter ML Kit text recognition integration](https://pub.dev/packages/google_mlkit_text_recognition)
 - [Sherpa-ONNX offline Zipformer models](https://k2-fsa.github.io/sherpa/onnx/pretrained_models/offline-transducer/zipformer-transducer-models.html)
 - [Android TTS Voice network requirement](https://developer.android.com/reference/android/speech/tts/Voice)
+
+## Planned extension: Vietnamese banknote denominations
+
+User requested on2026-11-30: one banknote at a time, nine denominations from1,000 to500,000 VND, continuous on-device scanning with Vietnamese speech. See [feature proposal and tasks](prd-vietnamese-banknote-recognition.md). Selected model: [YOLO26 Vietnamese Money](https://huggingface.co/DangKhoa09/yolo26-vietnamese-money/tree/main), with best.onnx as the initial Android evaluation artifact and best.pt for reference/export. Artifact revision/hash, tensors and class mapping are audited; domain/adapter and isolated Android spike are implemented. Full UI/voice, licensing and quality acceptance remain pending; see the feature task status and audit report. Currency authenticity stays out of scope. Existing16-class object detection requirements remain unchanged.
+
+Banknote internal integration now includes the fourth assistance action, shared camera/TTS and exact voice commands. This implementation is subject to the banknote feature plan section10 and does not establish full quality or redistribution acceptance.
+
+## Planned UX tasks: unified assistance screen and voice commands
+
+The incremental improvement backlog, target command vocabulary and acceptance
+criteria are maintained in [UX/UI improvement tasks](tasks-seemate-ux-improvements.md).
+This is planned work on the existing app, not a rebuild or implementation evidence.
+
+Device-feedback UX revision: the expanded microphone touch area replaces the
+separate Stop reading button; voice Stop/Resume remains. See the improvement
+backlog for stable preview geometry and current-frame banknote repeat behavior.

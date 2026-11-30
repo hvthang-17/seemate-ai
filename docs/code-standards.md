@@ -23,66 +23,29 @@ Infrastructure shared by features belongs in `lib/core/`.
 
 Use providers/notifiers for feature state. GetIt/Injectable composes use cases,
 repositories, and infrastructure; Riverpod creates and owns notifiers. The
-reference below is the existing
-[Home provider implementation](../lib/features/home/presentation/home_providers.dart),
-including imports relative to that file:
-
-```dart
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../../../core/di/get_it.dart';
-import '../../../core/error.dart' as app_error;
-import '../domain/models/city.dart';
-import '../domain/use_cases/get_cities.dart';
-
-final getCitiesProvider = Provider<GetCities>((ref) => getIt<GetCities>());
-
-final homeCitiesProvider =
-    NotifierProvider<HomeCitiesNotifier, AsyncValue<List<City>>?>(
-      HomeCitiesNotifier.new,
-    );
-
-final class HomeCitiesNotifier extends Notifier<AsyncValue<List<City>>?> {
-  @override
-  AsyncValue<List<City>>? build() => null;
-
-  Future<void> loadCities() async {
-    if (state case AsyncLoading<List<City>>()) return;
-
-    state = const AsyncLoading();
-    final result = await ref.read(getCitiesProvider)();
-    state = result.fold(
-      (app_error.NetworkError error) => AsyncError(error, StackTrace.current),
-      AsyncData.new,
-    );
-  }
-}
-```
+reference implementation is [AssistanceNotifier](../lib/features/assistance/presentation/assistance_providers.dart).
+It owns typed assistance state and reads replaceable adapter providers.
 
 Rules:
 
 - Expose immutable state through a provider; update `state` inside its notifier.
-- Use `AsyncValue<T>` for loading/data/error. Home uses `null` for its explicit
-  not-yet-requested state; use this only when the UI needs that distinction.
+- Use `AsyncValue<T>` for loading/data/error when appropriate.
 - Derive reactive values in providers using `ref.watch` rather than duplicate
   mutable state. Use `ref.read` for user-triggered notifier actions.
 - Keep ephemeral widget-only interaction state local to a `StatefulWidget`.
 - Ignore duplicate load actions while loading unless concurrency is intentional.
 - Keep Flutter navigation, dialogs, and snackbars at the widget boundary.
-- Choose lifetime explicitly: Home's current provider has no `autoDispose`, so
-  leaving its route does not dispose its state. For a new auto-disposed feature,
+- Choose lifetime explicitly. For a new auto-disposed feature,
   use the matching Riverpod 2 auto-dispose provider/notifier types and plan
   request cancellation and cleanup; route creation alone does not define scope.
 
 ## Widgets and rebuilds
 
 Use `ConsumerWidget` for a screen that watches feature state, or a focused
-`Consumer` for a smaller subtree. Home calls `ref.watch(homeCitiesProvider)` in
-`build`, and `ref.read(homeCitiesProvider.notifier).loadCities` from its Load
-and Retry controls. See [HomeScreen](../lib/features/home/presentation/home_screen.dart).
+`Consumer` for a smaller subtree. See [AssistanceScreen](../lib/features/assistance/presentation/assistance_screen.dart) for watching state and dispatching notifier actions.
 
 Render initial, loading, data, and error states explicitly. When using pattern
-matching, Home handles `AsyncData` and `AsyncError` before `AsyncLoading`, with
+matching, handle `AsyncData` and `AsyncError` before `AsyncLoading`, with
 a final `AsyncValue` fallback. Define refresh behavior deliberately so existing
 data or errors are not accidentally hidden.
 
@@ -120,15 +83,13 @@ typed failures at those boundaries rather than treating them all as HTTP errors.
 ## Dependency injection
 
 Annotate use cases, repository implementations, and infrastructure, then
-regenerate Injectable registrations. Follow existing lifetimes: `GetCities` is
-an injectable factory; `CityRepositoryImpl` is registered as a lazy singleton.
-Bridge these dependencies into Riverpod with a focused provider such as
-`getCitiesProvider`. Keep GetIt lookups in composition/provider boundaries;
+regenerate Injectable registrations. Choose lifetimes explicitly.
+Bridge these dependencies into Riverpod with focused providers. Keep GetIt lookups in composition/provider boundaries;
 notifiers read those providers, and tests override them with fakes.
 
 The root [bootstrap](../lib/app.dart) configures GetIt before mounting
 `ProviderScope(child: App())`. The [router](../lib/core/router/router.dart)
-builds `const HomeScreen()`; it does not resolve or pass a notifier. Do not
+builds the assistance screen; it does not resolve or pass a notifier. Do not
 register a second notifier instance in GetIt. Plain provider/notifier
 declarations do not require build runner; DI/Freezed/JSON annotation changes do.
 Never edit generated files by hand.
@@ -141,15 +102,14 @@ supported locale.
 
 For SeeMate AI's target UI, include Vietnamese TalkBack labels, reachable Stop
 reading controls, and non-visual feedback as required by the
-[PRD](../tasks/prd-seemate-ai.md). These assistance flows are not implemented
-by the current Home example.
+[PRD](../tasks/prd-seemate-ai.md). Validate these flows on physical Android devices.
 
 ## Testing
 
 Use small fakes. Test notifier state transitions with `ProviderContainer` and
 dependency overrides, then the user-visible flow under `ProviderScope` with
 the same overrides. Dispose test containers. Existing examples:
-[Home provider tests](../test/features/home/home_providers_test.dart) and
+[assistance tests](../test/features/assistance/assistance_screen_test.dart) and
 [router/widget test](../test/widget_test.dart). Test cleanup and reconnection
 behavior for long-lived services.
 

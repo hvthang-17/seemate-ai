@@ -5,21 +5,13 @@ SeeMate AI assistance features. Product requirements are in the
 [PRD](../tasks/prd-seemate-ai.md); current gaps are listed in the
 [codebase summary](codebase-summary.md#implementation-status).
 
-## Home
+## Assistance
 
-Home is the reference feature:
-
-```text
-CityApi -> CityRepositoryImpl -> GetCities -> HomeCitiesNotifier -> HomeScreen
-```
-
-`homeCitiesProvider` starts as `null` so the screen can show an explicit
-"Load cities" action. `loadCities()` then publishes `AsyncLoading`,
-`AsyncData`, or `AsyncError`. The screen localizes errors and exposes retry.
-The dependency path is GetIt → `getCitiesProvider` → `HomeCitiesNotifier`;
-GoRouter builds `const HomeScreen()` under the root `ProviderScope`. The current
-provider is not auto-disposed when leaving the route. Home is an HTTP example,
-not object recognition or OCR.
+[AssistanceScreen](../lib/features/assistance/presentation/assistance_screen.dart)
+watches [AssistanceNotifier](../lib/features/assistance/presentation/assistance_providers.dart).
+The notifier coordinates recognition, target search, OCR and speech through
+replaceable contracts. [Bootstrap](../lib/app.dart) selects Android adapters.
+The inherited city demo has been removed.
 
 ## Session
 
@@ -55,21 +47,17 @@ resumes. Consumers that create it must call `dispose` so its lifecycle observer
 is removed.
 
 `statuses` is a plain map getter. The wrapper does not provide a camera preview,
-microphone session, or inference lifecycle. Those integrations and their Android
-permission declarations are pending MVP work.
+microphone session, or inference lifecycle. Camera and microphone integrations have their own lifecycle owners.
 
 ## Bootstrap, telemetry, and local data
 
-The [bootstrap](../lib/app.dart) initializes inherited Hive/cache, connectivity,
-offline queue, Firebase/error reporting, and analytics before mounting the app.
-Firebase services have configuration-dependent fallbacks; their presence does
-not demonstrate an offline-only app. The PRD requires an MVP configuration that
-disables Firebase Analytics, PostHog, Crashlytics, Remote Config, and Messaging;
-this policy is not implemented yet.
+The [bootstrap](../lib/app.dart) initializes Hive/cache, connectivity, offline
+queue and error handling before mounting the app. Analytics uses an empty
+composite; Firebase and PostHog telemetry are not initialized.
 
-Hive cache/queue storage is existing infrastructure. Persistent accessibility
-preferences using SharedPreferences are a target integration, not an existing
-settings feature. See [PRD section 9.6](../tasks/prd-seemate-ai.md#96-open-decisions-and-validation-gaps).
+Local assistance preferences use SharedPreferences through the settings
+repository. Model packaging and device evaluation are described in the
+[Android evaluation guide](evaluation/text_speech/n3-03-voice-commands.md).
 
 ## Request cancellation
 
@@ -77,7 +65,7 @@ Use `RequestCancellationMixin` only on a concrete view model that issues
 cancellable Dio requests. Call its `dispose` from the owning widget or scope.
 Do not add a base view-model hierarchy.
 
-The mixin is an inherited Dio helper and is not used by Home's notifier. It is
+The mixin is an inherited Dio helper. It is
 not a ready-made Riverpod cancellation solution: provider-owned async work
 needs explicit cancellation/late-result handling tied to its lifetime.
 

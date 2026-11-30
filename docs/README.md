@@ -20,9 +20,8 @@ that a feature is implemented or validated. Record implementation changes in
 the codebase summary and keep proposed architecture distinct from current
 architecture.
 
-As of 2026-11-08, the project is in the foundation stage. The existing Home
-feature loads cities as a starter example; the SeeMate AI recognition and voice
-flows are not implemented. See the [implementation snapshot](codebase-summary.md#implementation-status)
+The Android app includes recognition, OCR and voice integrations. The inherited
+city demo has been removed; full MVP acceptance remains unverified. See the [implementation snapshot](codebase-summary.md#implementation-status)
 and the [open decisions register](../tasks/prd-seemate-ai.md#96-open-decisions-and-validation-gaps).
 
 ## Guides
@@ -34,6 +33,7 @@ and the [open decisions register](../tasks/prd-seemate-ai.md#96-open-decisions-a
 - [Codebase summary](codebase-summary.md)
 - [Project overview (PDR)](project-overview-pdr.md)
 - [Product requirements (PRD)](../tasks/prd-seemate-ai.md)
+- [Planned unified-screen UX and voice-command tasks](../tasks/tasks-seemate-ux-improvements.md): hold/release microphone, reading controls and speech-rate settings; not implementation evidence.
 - [Development roadmap](development-roadmap.md)
 - [Three-person work plan](team-work-plan.md): file ownership, task dependencies, and push/review/merge gates.
 - Member guides: [N1 platform/UI](team-member-01-platform.md), [N2 detection](team-member-02-detection.md), [N3 OCR/speech](team-member-03-ocr-speech.md).
@@ -50,3 +50,9 @@ and the [open decisions register](../tasks/prd-seemate-ai.md#96-open-decisions-a
 - One-shot UI actions stay at the widget boundary.
 
 Included skills: `flutter-agentic-starter`, `caveman`, and `frontend-design`.
+
+- [Đề xuất nhận diện mệnh giá tiền Việt](../tasks/prd-vietnamese-banknote-recognition.md): phạm vi, model YOLO26 Vietnamese Money đã chọn, task và tiêu chí pilot; có nền tảng đánh giá, UI/quality còn chờ.
+
+- [Audit YOLO26 tiền Việt](evaluation/banknote/README.md): hash/mapping/tensor thực, smoke test và các gate chưa đạt.
+
+- [Integrated banknote internal evaluation](evaluation/banknote/integrated-test.md): build and four-mode device checklist.

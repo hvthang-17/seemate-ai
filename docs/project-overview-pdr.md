@@ -10,7 +10,7 @@ Tài liệu này là nguồn chuẩn cho tổng quan sản phẩm: vấn đề, 
 
 ## Trạng thái và cách đọc
 
-Dự án đang ở giai đoạn xây nền từ Flutter Agentic Starter. Home hiện là ví dụ tải danh sách thành phố; các luồng camera, nhận diện đồ vật, OCR và điều khiển/phản hồi giọng nói của MVP chưa được triển khai. Yêu cầu trong tài liệu này mô tả sản phẩm mục tiêu. Hiện trạng mã nguồn được ghi tại [Codebase summary](codebase-summary.md#implementation-status).
+Dự án đã tích hợp camera, nhận diện/tìm đồ vật, OCR và điều khiển/phản hồi giọng nói trên Android. Ví dụ tải thành phố đã được gỡ bỏ; chưa có bằng chứng nghiệm thu đầy đủ MVP. Yêu cầu trong tài liệu này mô tả sản phẩm mục tiêu. Hiện trạng mã nguồn được ghi tại [Codebase summary](codebase-summary.md#implementation-status).
 
 Các lựa chọn và bằng chứng kỹ thuật còn thiếu được theo dõi tập trung trong [sổ quyết định chưa chốt của PRD](../tasks/prd-seemate-ai.md#96-open-decisions-and-validation-gaps). Danh sách lớp đồ vật, cấu hình thử nghiệm và thiết bị mục tiêu bên dưới cần được xác nhận bằng mô hình, dữ liệu và benchmark thực tế.
 
@@ -98,3 +98,16 @@ Repository được khởi tạo từ Flutter Agentic Starter và đã dùng Riv
 Phương pháp đo detection/OCR, bộ cảnh, thiết bị, độ trễ và quy trình thử nghiệm người dùng nằm trong [Evaluation protocol](evaluation-protocol.md). Các tiêu chí nghiệm thu ở trên vẫn chờ bằng chứng, bao gồm kết quả đủ 16 lớp trên bản tích hợp chạy trên thiết bị Android thật. Ngưỡng chất lượng, hiệu năng và quy mô thử nghiệm bổ sung trong PRD 9.6 cần được xác nhận qua pilot.
 
 Kiểm thử phải bao gồm object detection, OCR, lệnh thoại, Text-to-Speech, quyền camera, chế độ máy bay và TalkBack. Nếu mời người khiếm thị hoặc người có thị lực suy giảm tham gia, cần có sự đồng ý tự nguyện, giải thích mục đích, bảo vệ dữ liệu cá nhân và chỉ dùng các nhiệm vụ an toàn như tìm chai nước trên bàn, tìm điện thoại trong khung hình hoặc đọc nhãn sản phẩm. Không yêu cầu người tham gia thực hiện nhiệm vụ di chuyển nguy hiểm.
+
+## Đề xuất mở rộng: nhận diện mệnh giá tiền Việt
+
+Người dùng đề nghị một tờ mỗi lần,9 mệnh giá1.000–500.000 đồng, camera tự quét và đọc tiếng Việt liên tục có chống lặp. Đã chọn [YOLO26 Vietnamese Money](https://huggingface.co/DangKhoa09/yolo26-vietnamese-money/tree/main), đã audit best.onnx và làm domain/adapter cùng spike Android offline riêng; chưa có chế độ tiền trong UI chính hoặc nghiệm thu chất lượng. Không kiểm tra tiền thật/giả hoặc cộng tổng. Chi tiết và task ở [đặc tả đề xuất](../tasks/prd-vietnamese-banknote-recognition.md). Đây là kế hoạch, chưa là chức năng hiện tại.
+
+Kế hoạch tích hợp chế độ tiền vào SeeMate chính nằm ở [PRD tiền mục10](../tasks/prd-vietnamese-banknote-recognition.md#10-kế-hoạch-tích-hợp-vào-seemate-chính--2026-11-30). Đề xuất bản tích hợp đánh giá nội bộ trước, release vẫn chờ giấy phép và chất lượng; app chính hiện chưa có mode tiền.
+
+Đã triển khai mode Nhận diện tiền trong UI chính cho bản đánh giá tích hợp nội bộ: một tờ, quét offline, giọng đọc chung, Dừng/Tiếp tục/Nghe lại và lệnh nói chính xác. Bản Test dùng package riêng, không đồng nghĩa đã nghiệm thu đủ9mệnhgiá hoặc được phát hành.
+
+Cải tiến theo thử thiết bị: vùng chạm micro phủ khung camera và thay nút Dừng đọc
+riêng; chạm để tạm dừng, giữ để nói, dùng Tiếp tục đọc hoặc chọn tác vụ để đọc tiếp.
+Khung xem giữ đúng tỷ lệ; chế độ tiền rút gọn nội dung và lặp mệnh giá theo khung
+hình ổn định hiện tại. Chi tiết tại [task cải tiến](../tasks/tasks-seemate-ux-improvements.md).

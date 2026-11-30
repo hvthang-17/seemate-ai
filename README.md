@@ -19,21 +19,20 @@ infrastructure. Product requirements are recorded in the
 
 ## Current status
 
-As of 2026-11-08, the project is in the foundation stage. Running the app opens
-the Home reference feature, which loads cities from an HTTP API and shows
-loading, data, localized error, and retry states.
+The app opens the SeeMate AI assistance screen with object recognition, target
+search, text reading, banknote recognition, voice commands and settings on Android. Model resources
+must be included in the evaluation build. The inherited city demo was removed.
 
 | Area | Repository state |
 | --- | --- |
-| Working reference feature | Home city loading with Riverpod providers/notifier and GoRouter |
+| Assistance feature | Android camera recognition/search, OCR, speech and local settings |
 | Inherited infrastructure | DI, networking, cache, HTTP offline-write queue, permission wrappers, shared widgets, and Widgetbook |
-| Localization | English resources; Vietnamese UI and TalkBack task validation are pending |
-| MVP features | Camera, object recognition/search, relative-position guidance, OCR, STT/TTS, and accessibility preferences are not implemented |
+| Localization | English and Vietnamese resources; full TalkBack task validation remains pending |
+| MVP features | Android adapters are wired; model resources and installed offline voices are required |
 | Product validation | Offline recognition, model quality, speech resources, and target-user acceptance remain unverified |
 
-Starter Firebase/analytics initialization is still present. Disabling the
-telemetry services specified by the PRD is planned work, not an existing privacy
-or offline guarantee. See the [codebase summary](docs/codebase-summary.md),
+The bootstrap uses an empty analytics composite and does not initialize
+Firebase or PostHog telemetry. This alone does not establish full MVP acceptance. See the [codebase summary](docs/codebase-summary.md),
 [module guides](docs/module-guides.md), and [roadmap](docs/development-roadmap.md).
 
 ## Stack
@@ -45,7 +44,7 @@ or offline guarantee. See the [codebase summary](docs/codebase-summary.md),
 - Hive for local cache and offline writes
 - Freezed + json_serializable for immutable wire/domain models
 - Flutter localization and Material 3
-- Inherited Firebase and PostHog integrations, pending MVP policy changes
+- Empty analytics composite; inherited provider source remains available
 
 Camera, TensorFlow Lite/LiteRT, ML Kit OCR, Vietnamese STT/TTS, and local
 accessibility preferences are target integrations tracked in
@@ -96,7 +95,7 @@ Screen -> Riverpod notifier -> Use case -> Repository -> Data source
 Riverpod notifiers own feature state and expose it through providers. Screens
 rebuild with `ConsumerWidget` or focused `Consumer` boundaries. GetIt supplies
 use cases and infrastructure through focused dependency providers. The router
-creates `const HomeScreen()`; it does not inject a notifier. Shared services
+creates the assistance screen; it does not inject a notifier. Shared services
 expose plain getters and selected event streams; reading a getter alone does
 not create a reactive subscription.
 
@@ -110,7 +109,7 @@ mean SeeMate AI's MVP flows or acceptance checks are complete.
 
 | Module | Description | Key packages |
 | --- | --- | --- |
-| **State** | Home presentation state | Riverpod 2 |
+| **State** | Assistance presentation state | Riverpod 2 |
 | **Network** | HTTP client, authentication, caching, retry, and connectivity interceptors | Dio |
 | **Auth** | Session/token helpers; no login feature; storage is memory-only | Dart SDK |
 | **Cache** | Memory and persistent cache policies | Hive, Hive Flutter |
@@ -121,11 +120,11 @@ mean SeeMate AI's MVP flows or acceptance checks are complete.
 | **Widgets** | Responsive shared widgets and generated component catalog | ScreenUtil, Widgetbook |
 | **Firebase** | Analytics, Crashlytics, Remote Config, Messaging, and App Check | Firebase |
 | **Analytics** | Composite analytics providers | Firebase Analytics, PostHog |
-| **Permissions** | Runtime permission wrappers; camera/microphone workflows pending | Permission Handler |
+| **Permissions** | Runtime permission wrappers and Android camera/microphone flows | Permission Handler |
 | **Forms** | Validated reusable form inputs | Formz |
 | **Lifecycle** | App lifecycle and update checks | Flutter SDK |
 | **Logger** | Debug and production logging | Logger |
-| **Localization** | Generated English strings; Vietnamese pending | Flutter localization, intl |
+| **Localization** | Generated English and Vietnamese strings | Flutter localization, intl |
 
 ## Quick Start
 
@@ -192,10 +191,11 @@ lib/
 │   ├── theme/
 │   └── utils/
 ├── features/
-│   └── home/
-│       ├── data/
-│       ├── domain/
-│       └── presentation/
+│   ├── assistance/
+│   ├── object_detection/
+│   ├── text_reading/
+│   ├── speech/
+│   └── settings/
 ├── shared/
 │   ├── data/
 │   ├── forms/
@@ -217,8 +217,7 @@ lib/
 5. Add focused provider-state and widget tests.
 6. Regenerate Injectable/Freezed/JSON code when source annotations change.
 
-The Home feature is the reference implementation:
-`lib/features/home/`.
+See the assistance implementation in `lib/features/assistance/`.
 
 ## Identity and optional setup tooling
 
@@ -320,3 +319,11 @@ Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
 [MIT](LICENSE) — tsnAnh
 
 See the [documentation index](docs/README.md) for detailed guides.
+
+## Planned banknote recognition
+
+The user selected [YOLO26 Vietnamese Money](https://huggingface.co/DangKhoa09/yolo26-vietnamese-money/tree/main) for a future offline mode: one note, nine denominations, continuous scanning and Vietnamese speech. Evaluate `best.onnx` first; artifact revision/hash and tensor mapping have been audited, and an isolated ONNX Android spike plus Dart domain/adapter are implemented. Full UI/voice integration, licensing, image parity and quality acceptance remain pending. See [feature plan and tasks](tasks/prd-vietnamese-banknote-recognition.md).
+
+## Integrated banknote internal build
+
+The main app now includes an offline banknote mode with shared camera/TTS and exact voice commands. Build the isolated **SeeMate AI — Test** package with `./tool/banknote/build_integrated_test.ps1`. See [build and device checklist](docs/evaluation/banknote/integrated-test.md). Model quality over all nine denominations and distribution notices remain pending; this is internal evaluation, not a production release.

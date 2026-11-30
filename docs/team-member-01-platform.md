@@ -17,7 +17,7 @@ không đánh dấu toàn MVP hoàn thành chỉ vì màn hình đã nối đư�
 | Chủ đề | Cần hiểu để làm gì | Bài kiểm tra trước khi code task thật |
 | --- | --- | --- |
 | Dart async, stream, timer, resource ownership | Tránh callback chạy sau đổi mode, dispose hai lần, giữ camera trong nền | Dùng fake trả kết quả trễ; hủy session rồi chứng minh kết quả không đổi UI hoặc gọi speech |
-| Riverpod 2 | Phân biệt dependency provider, notifier, `AsyncValue`, state local, scope và cleanup | Đọc Home; dùng `ProviderContainer` override use case và kiểm tra idle/loading/data/error |
+| Riverpod 2 | Phân biệt dependency provider, notifier, `AsyncValue`, state local, scope và cleanup | Đọc assistance providers; dùng `ProviderContainer` override use case và kiểm tra idle/loading/data/error |
 | Clean Architecture và GetIt/Injectable | Domain không phụ thuộc plugin; GetIt cấp dependency, Riverpod giữ state | Vẽ đường Screen → Notifier → Use case → Contract → Adapter; chỉ ra nơi đăng ký adapter và cách test không cần GetIt production |
 | Android camera, quyền và lifecycle | Đúng format/rotation/crop, ownership buffer, grant/deny/revoke/background | Camera spike trên máy thật; denial không crash; background ngừng tài nguyên; resume không mở hai session |
 | Accessibility và localization | TalkBack label/focus, semantics, 48dp, text scaling, tránh TTS chồng TalkBack | Điều khiển UI fake chỉ bằng TalkBack; dừng đọc tới được khi text scale lớn |
@@ -27,12 +27,12 @@ không đánh dấu toàn MVP hoàn thành chỉ vì màn hình đã nối đư�
 Đọc theo thứ tự: [quick start](quick-start-guide.md), [code standards](code-standards.md),
 [architecture](system-architecture.md), [PRD](../tasks/prd-seemate-ai.md),
 [protocol](evaluation-protocol.md). Mã tham chiếu hiện có:
-[Home providers](../lib/features/home/presentation/home_providers.dart),
-[Home screen](../lib/features/home/presentation/home_screen.dart),
+[Assistance providers](../lib/features/assistance/presentation/assistance_providers.dart),
+[Assistance screen](../lib/features/assistance/presentation/assistance_screen.dart),
 [bootstrap](../lib/app.dart), [DI](../lib/core/di/get_it.dart),
 [router](../lib/core/router/router.dart),
 [permission wrapper](../lib/core/permissions/permission_view_model.dart),
-[provider tests](../test/features/home/home_providers_test.dart),
+[assistance tests](../test/features/assistance/assistance_screen_test.dart),
 [widget test](../test/widget_test.dart), [CI](../.github/workflows/dart.yml).
 Đọc lifecycle API/package được chọn trong G0 trước khi dùng; không copy API của
 Riverpod phiên bản khác hoặc mặc định permission wrapper đã xử lý camera.
