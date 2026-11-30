@@ -3,9 +3,9 @@ type: Project Memory
 title: Decision Changes
 description: Accepted or superseded decisions that change future implementation choices.
 tags: [okf-memory, flutter-agentic-starter, decisions]
-timestamp: 2026-11-11T00:00:00+07:00
+timestamp: 2026-11-30T00:00:00+07:00
 memory_category: decision-changes
-merged_through: 2026-11-10
+merged_through: 2026-11-11
 ---
 
 # Current Decisions
@@ -20,3 +20,4 @@ merged_through: 2026-11-10
 * `signals_lint` is enabled as an analyzer plugin. It requires the compatible Injectable 3 and Freezed 4 prerelease generator line until Freezed 4 is stable.
 * Detection v1 covers 16 EfficientDet-Lite0 classes. Recognition and the target picker share the same catalog. Wallet, Keys, and Bread are deferred to a future model upgrade.
 * `seemateModelDir` selects the local evaluation build that packages MediaPipe Tasks and the exact int8 model and removes the INTERNET permission. The regular build returns a typed missing-model result while privacy and artifact distribution decisions are pending.
+* Zipformer Vietnamese 30M int8 is the sole bundled offline command model. The user reported fairly stable command execution on Realme 5i. Upstream model is CC-BY-NC-ND-4.0 and needs licensing review before product distribution.

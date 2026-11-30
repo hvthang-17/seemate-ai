@@ -47,3 +47,8 @@
 * **Rollover**: Merged [2026-07-01](/daily/2026-07-01.md) into base memory.
 * **Creation**: Added current daily memory log at [2026-07-27](/daily/2026-07-27.md).
 * **Update**: Recorded the Signals 7 architecture cutover, identity change, dependency constraint decision, and revised roadmap.
+
+## 2026-11-30
+
+* **Rollover**: Merged the 2026-11-11 daily patterns, decisions, and major changes into base memory.
+* **Update**: Recorded removal of the city demo and aligned active agent guidance with the Android assistance implementation.

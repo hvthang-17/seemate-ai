@@ -28,6 +28,8 @@ okf_version: "0.1"
 
 * [2026-11-11](daily/2026-11-11.md) - Daily memory log.
 
+* [2026-11-30](daily/2026-11-30.md) - City demo removal memory log.
+
 # Sources
 
 * [Google Cloud OKF announcement](https://cloud.google.com/blog/products/data-analytics/how-the-open-knowledge-format-can-improve-data-sharing)
