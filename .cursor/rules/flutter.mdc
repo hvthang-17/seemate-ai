@@ -8,9 +8,10 @@ alwaysApply: false
 ## Project Context and Sources
 
 SeeMate AI targets Android assistance for blind and low-vision Vietnamese-speaking
-users. Current code is a starter foundation with Home loading cities; camera/AI
-and voice flows are planned. Package: `flutter_agentic_starter`; Android
-namespace/app ID: `dev.example.flutteragenticstarter`; label: `Flutter Agentic Starter`.
+users. Android camera recognition/search, OCR, TTS, and offline voice commands
+are implemented; model packaging and device validation remain required. The city
+demo has been removed. Package: `flutter_agentic_starter`; Android
+namespace/app ID: `dev.example.flutteragenticstarter`; label: `SeeMate AI`.
 
 Read [README.md](../../README.md) first, then [AGENTS.md](../../AGENTS.md) and
 the relevant [PDR](../../docs/project-overview-pdr.md),
@@ -94,7 +95,11 @@ lib/
         network/
         router/
     features/
-        home/
+        assistance/
+        object_detection/
+        settings/
+        speech/
+        text_reading/
     shared/
         data/
         i18n/

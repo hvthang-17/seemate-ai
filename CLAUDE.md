@@ -5,8 +5,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Project Context and Sources
 
 Product: SeeMate AI, an Android assistive app for blind and low-vision
-Vietnamese-speaking users. The repository is currently a Flutter Agentic Starter
-foundation with Home loading cities; camera/AI/voice flows are target features.
+Vietnamese-speaking users. Android camera recognition/search, OCR, TTS, and
+offline voice commands are implemented; model packaging and device validation
+remain required. The inherited city-loading demo has been removed.
 The Dart package remains `flutter_agentic_starter`, Android namespace/app ID
 `dev.example.flutteragenticstarter`, and Android label `SeeMate AI`.
 

@@ -8,7 +8,7 @@ and other coding agents. Explicit user instructions take precedence.
 **Product:** SeeMate AI
 **Type:** Flutter/Dart
 **Purpose:** Android assistance for blind and low-vision Vietnamese-speaking users: object recognition/search, relative position, and OCR with spoken feedback.
-**Current stage:** Starter foundation with a Home city-loading example; camera/AI/voice MVP flows are not implemented.
+**Current stage:** Android assistance flows for camera object recognition/search, OCR, TTS, and offline voice commands are implemented; model-enabled builds and physical-device validation remain required. The city-loading demo has been removed.
 **Origin:** Flutter Agentic Starter. Current Dart package: `flutter_agentic_starter`; Android namespace/application ID: `dev.example.flutteragenticstarter`; Android app label: `SeeMate AI`. The launcher rename does not change the package identifiers.
 
 ## Sources of Truth
