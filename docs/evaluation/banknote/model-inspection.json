@@ -1,0 +1,123 @@
+{
+  "sha256": "d1783669c864c1b2e93cb75ee261c0cd53bdbe7be0530f156bc142c78c7802a9",
+  "size_bytes": 9860203,
+  "producer": "pytorch",
+  "producer_version": "2.14.1",
+  "opsets": [
+    {
+      "domain": "",
+      "version": 18
+    }
+  ],
+  "metadata": {
+    "description": "Ultralytics YOLO26n model trained on /content/Money_VN_Regconization-2-2/data.yaml",
+    "author": "Ultralytics",
+    "date": "2026-11-23T16:17:28.922927+00:00",
+    "version": "8.4.216",
+    "license": "AGPL-3.0 License (https://ultralytics.com/license)",
+    "docs": "https://docs.ultralytics.com",
+    "stride": "32",
+    "task": "detect",
+    "head": "Detect",
+    "batch": "1",
+    "imgsz": "[640, 640]",
+    "names": "{0: '1000', 1: '10000', 2: '100000', 3: '2000', 4: '20000', 5: '200000', 6: '5000', 7: '50000', 8: '500000'}",
+    "args": "{'data': None, 'batch': 1, 'fraction': 1.0, 'quantize': None, 'nms': None, 'dynamic': False, 'simplify': True, 'opset': None}",
+    "channels": "3",
+    "end2end": "False"
+  },
+  "class_mapping": {
+    "0": "1000",
+    "1": "10000",
+    "2": "100000",
+    "3": "2000",
+    "4": "20000",
+    "5": "200000",
+    "6": "5000",
+    "7": "50000",
+    "8": "500000"
+  },
+  "inputs": [
+    {
+      "name": "images",
+      "shape": [
+        1,
+        3,
+        640,
+        640
+      ],
+      "type": "tensor(float)"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "output0",
+      "shape": [
+        1,
+        13,
+        8400
+      ],
+      "type": "tensor(float)"
+    }
+  ],
+  "probe_environment": {
+    "platform": "Windows-10-10.0.26300-SP0",
+    "python": "3.11.9",
+    "onnx": "1.23.2",
+    "onnxruntime": "1.32.0",
+    "provider": "CPUExecutionProvider"
+  },
+  "synthetic_smoke_only": [
+    {
+      "input": "black",
+      "milliseconds": 46.21,
+      "outputs": [
+        {
+          "shape": [
+            1,
+            13,
+            8400
+          ],
+          "finite": true,
+          "min": 0.0,
+          "max": 655.460205078125,
+          "max_class_score": 0.013490349054336548
+        }
+      ]
+    },
+    {
+      "input": "gray",
+      "milliseconds": 41.02,
+      "outputs": [
+        {
+          "shape": [
+            1,
+            13,
+            8400
+          ],
+          "finite": true,
+          "min": 0.0,
+          "max": 681.044677734375,
+          "max_class_score": 3.3676624298095703e-06
+        }
+      ]
+    },
+    {
+      "input": "white",
+      "milliseconds": 32.11,
+      "outputs": [
+        {
+          "shape": [
+            1,
+            13,
+            8400
+          ],
+          "finite": true,
+          "min": 0.0,
+          "max": 675.929443359375,
+          "max_class_score": 0.0037240684032440186
+        }
+      ]
+    }
+  ]
+}
