@@ -4,6 +4,7 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 
 class MainActivity : FlutterActivity() {
+    private var banknoteChannel: BanknoteChannel? = null
     private var objectDetectionChannel: ObjectDetectionChannel? = null
     private var speechChannel: SpeechChannel? = null
     private var textRecognitionChannel: TextRecognitionChannel? = null
@@ -11,6 +12,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        banknoteChannel = BanknoteChannel(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
         objectDetectionChannel = ObjectDetectionChannel(
             applicationContext,
             flutterEngine.dartExecutor.binaryMessenger,
@@ -29,6 +31,8 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        banknoteChannel?.close()
+        banknoteChannel = null
         objectDetectionChannel?.close()
         objectDetectionChannel = null
         textRecognitionChannel?.close()

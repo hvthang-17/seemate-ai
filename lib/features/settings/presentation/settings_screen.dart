@@ -5,6 +5,8 @@ import '../../../shared/assistance_contracts/assistance_contracts.dart';
 import '../../../shared/i18n/i18n.dart';
 import '../../assistance/presentation/assistance_providers.dart';
 import '../../assistance/presentation/first_use_guide.dart';
+import '../../assistance/presentation/voice_command_button.dart';
+import 'assistance_preferences_provider.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -18,6 +20,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _isLoading = true;
   bool _loadFailed = false;
   bool _isSaving = false;
+  bool _suppressionDirty = false;
+  bool _feedbackDirty = false;
 
   @override
   void initState() {
@@ -26,67 +30,98 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   Future<void> _loadPreferences() async {
-    final repo = ref.read(preferencesRepoProvider);
-    final result = await repo.loadPreferences();
-    if (!mounted) return;
-
-    result.fold(
-      (failure) {
-        setState(() {
-          _isLoading = false;
-          _loadFailed = true;
-        });
-      },
-      (loaded) {
-        setState(() {
-          _prefs = loaded;
-          _isLoading = false;
-          _loadFailed = false;
-        });
-      },
-    );
+    try {
+      final loaded = await ref.read(assistancePreferencesProvider.future);
+      if (!mounted) return;
+      setState(() {
+        _prefs = loaded;
+        _isLoading = false;
+        _loadFailed = false;
+      });
+    } on Object catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _loadFailed = true;
+      });
+    }
   }
 
   Future<void> _retryPreferences() async {
     if (_isLoading || _isSaving) return;
     setState(() => _isLoading = true);
+    ref.invalidate(assistancePreferencesProvider);
     await _loadPreferences();
   }
 
   Future<void> _savePreferences() async {
-    if (_isLoading || _isSaving) return;
+    if (_isLoading || _isSaving || _loadFailed) return;
     setState(() => _isSaving = true);
-    final repo = ref.read(preferencesRepoProvider);
-    final preferences = _prefs;
-    try {
-      final result = await repo.savePreferences(preferences);
-      if (!mounted) return;
+    final saved = await ref
+        .read(assistancePreferencesProvider.notifier)
+        .patchPreferences(
+          (current) => current.copyWith(
+            duplicateSuppressionInterval: _suppressionDirty
+                ? _prefs.duplicateSuppressionInterval
+                : current.duplicateSuppressionInterval,
+            spokenFeedbackEnabled: _feedbackDirty
+                ? _prefs.spokenFeedbackEnabled
+                : current.spokenFeedbackEnabled,
+          ),
+        );
+    if (!mounted) return;
+    setState(() {
+      _isSaving = false;
+      if (saved) {
+        _suppressionDirty = false;
+        _feedbackDirty = false;
+      }
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          saved ? context.l10n.savedSuccess : context.l10n.saveError,
+        ),
+      ),
+    );
+  }
 
-      await result.fold<Future<void>>(
-        (failure) async {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text(context.l10n.saveError)));
-        },
-        (_) async {
-          setState(() => _loadFailed = false);
-          await applySpeechPreferences(
-            ref.read(speechCoordinatorProvider),
-            preferences,
-          );
-          if (!mounted) return;
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text(context.l10n.savedSuccess)));
-        },
-      );
-    } finally {
-      if (mounted) setState(() => _isSaving = false);
+  Future<void> _adjustRate(SpeechRateAdjustment adjustment) async {
+    final outcome = await ref
+        .read(assistancePreferencesProvider.notifier)
+        .adjustSpeechRate(adjustment);
+    if (!mounted) return;
+    final strings = context.l10n;
+    final message = switch (outcome) {
+      SpeechRateChange.failed => strings.saveError,
+      SpeechRateChange.minimum => strings.speechRateMinimum,
+      SpeechRateChange.maximum => strings.speechRateMaximum,
+      SpeechRateChange.changed => strings.speechRateSample,
+    };
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+    if (!ref.read(assistanceNotifierProvider.notifier).hasVoiceInput) {
+      await ref
+          .read(speechCoordinatorProvider)
+          .speak(message, priority: SpeechPriority.high);
     }
+  }
+
+  Future<void> _setRate(double rate) async {
+    final saved = await ref
+        .read(assistancePreferencesProvider.notifier)
+        .setSpeechRate(rate);
+    if (!mounted || saved) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(context.l10n.saveError)));
   }
 
   @override
   Widget build(BuildContext context) {
+    final shared = ref.watch(assistancePreferencesProvider);
+    final rate = shared.valueOrNull?.speechRate ?? _prefs.speechRate;
     if (_isLoading) {
       return Scaffold(
         appBar: AppBar(title: Text(context.l10n.settingsTitle)),
@@ -98,7 +133,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final colors = theme.colorScheme;
     final strings = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: Text(strings.settingsTitle)),
+      appBar: AppBar(
+        title: Text(strings.settingsTitle),
+        actions: const [VoiceCommandButton(settingsContext: true)],
+      ),
       body: SafeArea(
         bottom: false,
         child: Center(
@@ -144,16 +182,38 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                 _PreferenceSlider(
                   title: strings.speechRateLabel,
-                  value: _prefs.speechRate,
+                  value: rate,
                   min: 0.5,
                   max: 2,
                   divisions: 15,
                   formatValue: (value) => '${value.toStringAsFixed(1)}x',
                   onChanged: (value) {
-                    setState(() {
-                      _prefs = _prefs.copyWith(speechRate: value);
-                    });
+                    if (!_loadFailed) _setRate(value);
                   },
+                ),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    OutlinedButton(
+                      onPressed: _loadFailed
+                          ? null
+                          : () => _adjustRate(SpeechRateAdjustment.slower),
+                      child: Text(strings.speechSlower),
+                    ),
+                    OutlinedButton(
+                      onPressed: _loadFailed
+                          ? null
+                          : () => _adjustRate(SpeechRateAdjustment.faster),
+                      child: Text(strings.speechFaster),
+                    ),
+                    OutlinedButton(
+                      onPressed: _loadFailed
+                          ? null
+                          : () => _adjustRate(SpeechRateAdjustment.reset),
+                      child: Text(strings.speechRateDefault),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 12),
                 _PreferenceSlider(
@@ -166,6 +226,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   formatValue: (value) => '${value.round()}s',
                   onChanged: (value) {
                     setState(() {
+                      _suppressionDirty = true;
                       _prefs = _prefs.copyWith(
                         duplicateSuppressionInterval: Duration(
                           seconds: value.round(),
@@ -195,6 +256,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     value: _prefs.spokenFeedbackEnabled,
                     onChanged: (value) {
                       setState(() {
+                        _feedbackDirty = true;
                         _prefs = _prefs.copyWith(spokenFeedbackEnabled: value);
                       });
                     },
@@ -223,7 +285,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                   icon: const Icon(Icons.check_rounded),
                   label: Text(strings.save, textAlign: TextAlign.center),
-                  onPressed: _isSaving ? null : _savePreferences,
+                  onPressed: _isSaving || _loadFailed ? null : _savePreferences,
                 ),
               ),
             ),

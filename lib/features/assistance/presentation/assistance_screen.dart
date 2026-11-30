@@ -5,6 +5,9 @@ import '../../../shared/assistance_contracts/assistance_contracts.dart';
 import '../../../shared/i18n/i18n.dart';
 import '../../object_detection/domain/v1_detection_catalog.dart';
 import '../../settings/presentation/settings_screen.dart';
+import '../../banknote_recognition/presentation/banknote_result_panel.dart';
+import '../../banknote_recognition/presentation/banknote_description.dart';
+import '../../banknote_recognition/presentation/banknote_recognition_provider.dart';
 import '../domain/models/assistance_state.dart';
 import 'assistance_camera_panel.dart';
 import 'assistance_mode_menu.dart';
@@ -19,6 +22,7 @@ class AssistanceScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(assistanceNotifierProvider);
     final notifier = ref.read(assistanceNotifierProvider.notifier);
+    final readingMoney = state.mode == AssistanceMode.banknoteRecognition;
     final readingText = state.mode == AssistanceMode.textReading;
     final showLiveDetection =
         ref.watch(cameraDetectionEnabledProvider) &&
@@ -26,12 +30,13 @@ class AssistanceScreen extends ConsumerWidget {
             state.mode == AssistanceMode.targetSearch);
 
     final l10n = context.l10n;
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    ref
+        .read(banknoteRecognitionProvider.notifier)
+        .setFormatter((result) => describeBanknote(l10n, result));
+    ref
+        .read(banknoteRecognitionProvider.notifier)
+        .setInstruction(l10n.banknoteEvalWaiting);
     final idle = state.mode == AssistanceMode.idle;
-    final hasVoiceCommands = ref.watch(
-      voiceCommandProvider.select((service) => service != null),
-    );
     final header = state.statusMessage == null
         ? null
         : _ModeStatus(message: state.statusMessage!);
@@ -53,110 +58,122 @@ class AssistanceScreen extends ConsumerWidget {
                 },
               ),
         actions: [
-          if (hasVoiceCommands) ...[
-            VoiceCommandButton(
-              showLabel:
-                  idle &&
-                  MediaQuery.sizeOf(context).width >=
-                      (Localizations.localeOf(context).languageCode == 'vi'
-                          ? 400
-                          : 480) &&
-                  MediaQuery.textScalerOf(context).scale(14) <= 16,
-            ),
-            const SizedBox(width: 16),
-          ],
           IconButton.outlined(
             constraints: const BoxConstraints.tightFor(width: 64, height: 64),
             iconSize: 32,
             icon: const Icon(Icons.settings_outlined),
             tooltip: l10n.settingsTitle,
-            onPressed: () {
-              Navigator.of(context).push(
+            onPressed: () async {
+              final previousMode = state.mode;
+              notifier.suspendFeedback();
+              await Navigator.of(context).push(
                 MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
               );
+              if (!context.mounted) return;
+              final current = ref.read(assistanceNotifierProvider);
+              if (current.mode == previousMode && !current.feedbackPaused) {
+                await notifier.resumeReading();
+              }
             },
           ),
           const SizedBox(width: 12),
         ],
       ),
       body: SafeArea(
-        bottom: false,
+        bottom: true,
         child: Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 640),
-            child: AssistanceCameraPanel(
-              active: !idle,
-              header: header,
-              detectionResults: showLiveDetection
-                  ? Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final compactHeight =
+                    constraints.maxHeight < 300 && constraints.maxWidth >= 480;
+                final camera = AssistanceCameraPanel(
+                  active: !idle,
+                  quietStatus: readingMoney,
+                  overlay: const VoiceCommandButton(
+                    overlay: true,
+                    expanded: true,
+                  ),
+                  header: header,
+                  detectionResults: readingMoney
+                      ? const BanknoteResultPanel()
+                      : showLiveDetection
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (state.voiceUnavailable)
+                              Semantics(
+                                liveRegion: true,
+                                child: Text(l10n.offlineVoiceUnavailable),
+                              ),
+                            _ResultsView(state: state, embedded: true),
+                          ],
+                        )
+                      : null,
+                  analyzeFrames:
+                      readingMoney ||
+                      showLiveDetection &&
+                          state.detectionFailure is! ModelNotLoadedFailure &&
+                          state.detectionFailure
+                              is! DetectorInitializationFailure &&
+                          state.detectionFailure
+                              is! UnsupportedDetectionTargetFailure,
+                  onCaptureText: readingText
+                      ? notifier.captureAndReadText
+                      : null,
+                  textResults: readingText ? _CameraTextResult(state) : null,
+                  isReadingText: readingText && state.isProcessing,
+                  onSuspend: notifier.suspendFeedback,
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        if (state.voiceUnavailable)
-                          Semantics(
-                            liveRegion: true,
-                            child: Text(l10n.offlineVoiceUnavailable),
-                          ),
-                        _ResultsView(state: state, embedded: true),
+                        ?header,
+                        if (readingMoney)
+                          const BanknoteResultPanel()
+                        else if (readingText)
+                          _CameraTextResult(state)
+                        else if (!idle)
+                          _ResultsView(state: state, embedded: true),
                       ],
-                    )
-                  : null,
-              analyzeFrames:
-                  showLiveDetection &&
-                  state.detectionFailure is! ModelNotLoadedFailure &&
-                  state.detectionFailure is! DetectorInitializationFailure &&
-                  state.detectionFailure is! UnsupportedDetectionTargetFailure,
-              onCaptureText: readingText ? notifier.captureAndReadText : null,
-              textResults: readingText ? _CameraTextResult(state) : null,
-              isReadingText: readingText && state.isProcessing,
-              onSuspend: notifier.suspendFeedback,
-              child: idle
-                  ? AssistanceModeMenu(
-                      onRecognize: () =>
-                          notifier.selectMode(AssistanceMode.objectRecognition),
-                      onFind: () => _showTargetPicker(context, ref),
-                      onRead: () =>
-                          notifier.selectMode(AssistanceMode.textReading),
-                    )
-                  : _ResultsView(state: state, header: header),
-            ),
-          ),
-        ),
-      ),
-      bottomNavigationBar: Material(
-        color: colors.surfaceContainer,
-        child: SafeArea(
-          top: false,
-          minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: Center(
-            heightFactor: 1,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 608),
-              child: SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    minimumSize: const Size(48, 56),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 12,
-                    ),
-                    backgroundColor: colors.error,
-                    foregroundColor: colors.onError,
-                    elevation: 0,
-                    textStyle: theme.textTheme.titleMedium,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
                     ),
                   ),
-                  icon: const Icon(Icons.stop_circle_outlined, size: 26),
-                  label: Text(l10n.modeStop, textAlign: TextAlign.center),
-                  onPressed: () async {
-                    ref.read(cameraSessionProvider)?.cancelCapture();
-                    await notifier.stopReading();
-                  },
-                ),
-              ),
+                );
+                final menu = ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: compactHeight
+                        ? constraints.maxHeight
+                        : MediaQuery.sizeOf(context).height * 0.32,
+                  ),
+                  child: AssistanceModeMenu(
+                    selectedMode: state.mode,
+                    onRecognize: () =>
+                        notifier.selectMode(AssistanceMode.objectRecognition),
+                    onFind: () => _showTargetPicker(context, ref),
+                    onRead: () =>
+                        notifier.selectMode(AssistanceMode.textReading),
+                    onBanknote: () =>
+                        notifier.selectMode(AssistanceMode.banknoteRecognition),
+                  ),
+                );
+                if (compactHeight) {
+                  return Row(
+                    children: [
+                      Expanded(child: camera),
+                      SizedBox(width: constraints.maxWidth * 0.45, child: menu),
+                    ],
+                  );
+                }
+                return Column(
+                  children: [
+                    Expanded(child: camera),
+                    menu,
+                  ],
+                );
+              },
             ),
           ),
         ),
@@ -278,31 +295,23 @@ class _CameraTextResult extends StatelessWidget {
 }
 
 class _ResultsView extends StatelessWidget {
-  const _ResultsView({required this.state, this.embedded = false, this.header});
+  const _ResultsView({required this.state, this.embedded = false});
 
   final AssistanceState state;
   final bool embedded;
-  final Widget? header;
 
   @override
   Widget build(BuildContext context) {
     if (state.detectedObjects.isNotEmpty) {
-      final headerCount = header == null ? 0 : 1;
       return ListView.builder(
         padding: embedded
             ? const EdgeInsets.only(top: 12)
             : const EdgeInsets.all(16.0),
         shrinkWrap: embedded,
         physics: embedded ? const NeverScrollableScrollPhysics() : null,
-        itemCount: state.detectedObjects.length + headerCount,
+        itemCount: state.detectedObjects.length,
         itemBuilder: (ctx, idx) {
-          if (idx < headerCount) {
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: header,
-            );
-          }
-          final obj = state.detectedObjects[idx - headerCount];
+          final obj = state.detectedObjects[idx];
           return Card(
             elevation: 0,
             margin: const EdgeInsets.only(bottom: 8.0),
@@ -382,7 +391,6 @@ class _ResultsView extends StatelessWidget {
       return ListView(
         padding: const EdgeInsets.all(16.0),
         children: [
-          ?header,
           const Text(
             'Nội dung văn bản nhận diện được:',
             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16.0),
@@ -401,6 +409,6 @@ class _ResultsView extends StatelessWidget {
       );
     }
 
-    return ListView(padding: const EdgeInsets.all(16), children: [?header]);
+    return const SizedBox.shrink();
   }
 }

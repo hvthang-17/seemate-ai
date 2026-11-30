@@ -71,4 +71,76 @@ void main() {
       VoiceCommandFailure.permissionDenied,
     );
   });
+
+  test(
+    'finish preserves the pending transcript and scopes native request',
+    () async {
+      final reply = Completer<Map<String, Object>>();
+      Object? requestId;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'listen') {
+          requestId = (call.arguments as Map)['requestId'];
+          return reply.future;
+        }
+        if (call.method == 'finish') {
+          expect((call.arguments as Map)['requestId'], requestId);
+          reply.complete({'status': 'recognized', 'text': 'đọc tiền'});
+        }
+        return null;
+      });
+      final listening = service.listenForCommand();
+      await Future<void>.delayed(Duration.zero);
+      await service.finishListening();
+      expect((await listening).action, AssistanceAction.recognizeBanknotes);
+    },
+  );
+
+  test('rejects overlapping capture without invalidating the first', () async {
+    final reply = Completer<Map<String, Object>>();
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'listen') return reply.future;
+      return null;
+    });
+    final first = service.listenForCommand();
+    expect(
+      (await service.listenForCommand()).failure,
+      VoiceCommandFailure.audioUnavailable,
+    );
+    reply.complete({'status': 'recognized', 'text': 'chụp'});
+    expect((await first).action, AssistanceAction.captureText);
+  });
+
+  test('finishing without a session does not invoke native capture', () async {
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      expect(call.method, isNot('finish'));
+      return null;
+    });
+    await service.finishListening();
+  });
+
+  test(
+    'prompted target accepts bare name but preserves explicit commands',
+    () async {
+      var transcript = 'ghế';
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'listen') {
+          return {'status': 'recognized', 'text': transcript};
+        }
+        return null;
+      });
+      final target = await service.listenForCommand(targetOnly: true);
+      expect(target.action, AssistanceAction.findObject);
+      expect(target.targetKey, isNotNull);
+      transcript = 'đọc chữ';
+      expect(
+        (await service.listenForCommand(targetOnly: true)).action,
+        AssistanceAction.readText,
+      );
+      transcript = 'vật không tồn tại';
+      expect(
+        (await service.listenForCommand(targetOnly: true)).isSupported,
+        isFalse,
+      );
+    },
+  );
 }

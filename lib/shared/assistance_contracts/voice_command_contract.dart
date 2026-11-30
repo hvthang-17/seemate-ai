@@ -5,9 +5,18 @@ enum AssistanceAction {
   recognizeObjects('Nhận diện đồ vật'),
   findObject('Tìm đồ vật'),
   readText('Đọc văn bản'),
+  recognizeBanknotes('Nhận diện tiền'),
+  continueReading('Tiếp tục đọc'),
+  repeatReading('Nghe lại'),
   stopReading('Dừng đọc'),
   captureText('Chụp'),
-  returnHome('Quay lại');
+  returnHome('Quay lại'),
+  openSettings('Cài đặt'),
+  increaseSpeechRate('Đọc nhanh hơn'),
+  decreaseSpeechRate('Đọc chậm hơn'),
+  resetSpeechRate('Tốc độ mặc định'),
+  querySpeechRate('Tốc độ hiện tại'),
+  help('Hướng dẫn');
 
   const AssistanceAction(this.vietnameseTitle);
   final String vietnameseTitle;
@@ -34,8 +43,29 @@ class CommandResult {
   static const _actionsByPhrase = {
     'nhận diện đồ vật': AssistanceAction.recognizeObjects,
     'nhận diện': AssistanceAction.recognizeObjects,
+    'đồ vật': AssistanceAction.recognizeObjects,
+    'xem phía trước': AssistanceAction.recognizeObjects,
+    'tìm đồ vật': AssistanceAction.findObject,
+    'tìm vật': AssistanceAction.findObject,
     'đọc văn bản': AssistanceAction.readText,
     'đọc chữ': AssistanceAction.readText,
+    'nhận diện tiền': AssistanceAction.recognizeBanknotes,
+    'đọc mệnh giá': AssistanceAction.recognizeBanknotes,
+    'đọc tiền': AssistanceAction.recognizeBanknotes,
+    'đọc tiếp': AssistanceAction.continueReading,
+    'nhắc lại': AssistanceAction.repeatReading,
+    'im lặng': AssistanceAction.stopReading,
+    'chụp văn bản': AssistanceAction.captureText,
+    'cài đặt': AssistanceAction.openSettings,
+    'cài đặt tốc độ đọc': AssistanceAction.openSettings,
+    'đọc nhanh hơn': AssistanceAction.increaseSpeechRate,
+    'đọc chậm hơn': AssistanceAction.decreaseSpeechRate,
+    'tốc độ mặc định': AssistanceAction.resetSpeechRate,
+    'tốc độ hiện tại': AssistanceAction.querySpeechRate,
+    'hướng dẫn': AssistanceAction.help,
+    'tôi có thể nói gì': AssistanceAction.help,
+    'tiếp tục đọc': AssistanceAction.continueReading,
+    'nghe lại': AssistanceAction.repeatReading,
     'dừng đọc': AssistanceAction.stopReading,
     'ngừng đọc': AssistanceAction.stopReading,
     'ngừng phát âm': AssistanceAction.stopReading,
@@ -83,7 +113,7 @@ class CommandResult {
     }
 
     if (text.startsWith('tìm ')) {
-      final name = text.substring(4);
+      final name = text.substring(4).replaceFirst(RegExp(r'^cái\s+'), '');
       final targetKey = _findTarget(name);
       if (targetKey != null) {
         return CommandResult(
@@ -149,9 +179,14 @@ abstract interface class VoiceCommandContract {
   Future<CommandResult> listenForCommand({
     Duration timeout = const Duration(seconds: 5),
     void Function()? onListening,
+    bool targetOnly = false,
   });
 
-  /// Immediately stops active listening.
+  /// Finishes capture and processes audio. The pending [listenForCommand]
+  /// future delivers the result; this does not cancel the request.
+  Future<void> finishListening();
+
+  /// Immediately cancels listening and discards the recorded command.
   Future<void> stopListening();
 
   /// Releases microphone and speech recognition resources.

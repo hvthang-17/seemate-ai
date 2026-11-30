@@ -18,8 +18,10 @@ class AssistanceCameraPanel extends ConsumerWidget {
     required this.active,
     required this.child,
     this.header,
+    this.overlay,
     this.detectionResults,
     this.analyzeFrames = false,
+    this.quietStatus = false,
     this.onCaptureText,
     this.textResults,
     this.isReadingText = false,
@@ -29,8 +31,10 @@ class AssistanceCameraPanel extends ConsumerWidget {
   final bool active;
   final Widget child;
   final Widget? header;
+  final Widget? overlay;
   final Widget? detectionResults;
   final bool analyzeFrames;
+  final bool quietStatus;
   final Future<void> Function(Future<CameraFrame?> Function())? onCaptureText;
   final Widget? textResults;
   final bool isReadingText;
@@ -39,7 +43,9 @@ class AssistanceCameraPanel extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(cameraSessionProvider);
-    if (session == null) return child;
+    if (session == null) {
+      return _CameraPanelLayout(overlay: overlay, results: child);
+    }
     final driver = ref.watch(cameraDriverProvider);
     return _CameraView(
       key: ObjectKey(session),
@@ -48,8 +54,10 @@ class AssistanceCameraPanel extends ConsumerWidget {
       driver: driver is FlutterCameraDriver ? driver : null,
       permission: ref.watch(cameraPermissionProvider),
       header: header,
+      overlay: overlay,
       detectionResults: detectionResults,
       analyzeFrames: analyzeFrames,
+      quietStatus: quietStatus,
       onCaptureText: onCaptureText,
       textResults: textResults,
       isReadingText: isReadingText,
@@ -67,9 +75,11 @@ class _CameraView extends StatefulWidget {
     required this.driver,
     required this.permission,
     required this.header,
+    required this.overlay,
     required this.child,
     required this.detectionResults,
     required this.analyzeFrames,
+    required this.quietStatus,
     required this.onCaptureText,
     required this.textResults,
     required this.isReadingText,
@@ -81,9 +91,11 @@ class _CameraView extends StatefulWidget {
   final FlutterCameraDriver? driver;
   final PermissionService permission;
   final Widget? header;
+  final Widget? overlay;
   final Widget child;
   final Widget? detectionResults;
   final bool analyzeFrames;
+  final bool quietStatus;
   final Future<void> Function(Future<CameraFrame?> Function())? onCaptureText;
   final Widget? textResults;
   final bool isReadingText;
@@ -94,10 +106,6 @@ class _CameraView extends StatefulWidget {
 }
 
 class _CameraViewState extends State<_CameraView> {
-  static const _maxPreviewWidth = 480.0;
-  static const _maxPreviewHeight = 390.0;
-  static const _previewViewportFraction = 0.50;
-
   late final AppLifecycleListener _lifecycle;
   bool _foreground = true;
   bool _visible = false;
@@ -178,7 +186,9 @@ class _CameraViewState extends State<_CameraView> {
 
   @override
   Widget build(BuildContext context) {
-    if (!widget.active) return widget.child;
+    if (!widget.active) {
+      return _CameraPanelLayout(overlay: widget.overlay, results: widget.child);
+    }
     return StreamBuilder<CameraSessionStatus>(
       stream: widget.session.statusStream,
       builder: (context, _) {
@@ -226,66 +236,97 @@ class _CameraViewState extends State<_CameraView> {
       CameraSessionStatus.error => l10n.cameraUnavailable,
       _ => l10n.cameraPaused,
     };
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        if (widget.header case final header?)
-          Padding(padding: const EdgeInsets.only(bottom: 12), child: header),
-        Semantics(liveRegion: true, child: Text(message)),
-        if (captureText != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: FilledButton.icon(
-              style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
-              onPressed: widget.isReadingText
-                  ? null
-                  : () => unawaited(
-                      captureText(widget.session.capturePreviewFrame),
-                    ),
-              icon: const Icon(Icons.document_scanner),
-              label: Text(l10n.captureText),
-            ),
-          ),
-        if (preview != null)
-          ExcludeSemantics(
-            child: Padding(
+    return _CameraPanelLayout(
+      preview: preview,
+      overlay: widget.overlay,
+      results: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          if (widget.header case final header?)
+            Padding(padding: const EdgeInsets.only(bottom: 12), child: header),
+          if (!widget.quietStatus ||
+              status != CameraSessionStatus.previewing &&
+                  status != CameraSessionStatus.streaming)
+            Semantics(liveRegion: true, child: Text(message)),
+          if (captureText != null)
+            Padding(
               padding: const EdgeInsets.only(top: 12),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: _maxPreviewWidth,
-                    maxHeight: math.min(
-                      _maxPreviewHeight,
-                      MediaQuery.sizeOf(context).height *
-                          _previewViewportFraction,
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
+                onPressed: widget.isReadingText
+                    ? null
+                    : () => unawaited(
+                        captureText(widget.session.capturePreviewFrame),
+                      ),
+                icon: const Icon(Icons.document_scanner),
+                label: Text(l10n.captureText),
+              ),
+            ),
+          if ((status == CameraSessionStatus.streaming ||
+                  status == CameraSessionStatus.previewing) &&
+              widget.detectionResults != null)
+            widget.detectionResults!,
+          if (captureText != null) ?widget.textResults,
+          if (status == CameraSessionStatus.permissionDenied ||
+              status == CameraSessionStatus.error)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: FilledButton(
+                style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
+                onPressed: permanentlyDenied
+                    ? () => unawaited(widget.permission.openSettings())
+                    : _retryCamera,
+                child: Text(permanentlyDenied ? l10n.openSettings : l10n.retry),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The same viewport geometry is retained while modes and camera readiness change.
+class _CameraPanelLayout extends StatelessWidget {
+  const _CameraPanelLayout({this.preview, this.overlay, required this.results});
+
+  final Widget? preview;
+  final Widget? overlay;
+  final Widget results;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final height = math.min(constraints.maxHeight * 0.65, 520.0);
+      return Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+            child: SizedBox(
+              key: const ValueKey('assistance-camera-viewport'),
+              width: double.infinity,
+              height: height,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    ColoredBox(
+                      color: Colors.black,
+                      // CameraPreview owns the orientation-aware aspect ratio.
+                      // Center removes tight viewport sizing, preventing stretch.
+                      child: preview == null
+                          ? null
+                          : Center(child: ExcludeSemantics(child: preview!)),
                     ),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: preview,
-                  ),
+                    if (overlay != null) Positioned.fill(child: overlay!),
+                  ],
                 ),
               ),
             ),
           ),
-        if ((status == CameraSessionStatus.streaming ||
-                status == CameraSessionStatus.previewing) &&
-            widget.detectionResults != null)
-          widget.detectionResults!,
-        if (captureText != null) ?widget.textResults,
-        if (status == CameraSessionStatus.permissionDenied ||
-            status == CameraSessionStatus.error)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: FilledButton(
-              style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
-              onPressed: permanentlyDenied
-                  ? () => unawaited(widget.permission.openSettings())
-                  : _retryCamera,
-              child: Text(permanentlyDenied ? l10n.openSettings : l10n.retry),
-            ),
-          ),
-      ],
-    );
-  }
+          Expanded(child: results),
+        ],
+      );
+    },
+  );
 }

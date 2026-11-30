@@ -98,18 +98,6 @@ abstract class AppLocalizations {
     Locale('vi'),
   ];
 
-  /// No description provided for @helloWorld.
-  ///
-  /// In en, this message translates to:
-  /// **'Hello World!'**
-  String get helloWorld;
-
-  /// No description provided for @displaySomeText.
-  ///
-  /// In en, this message translates to:
-  /// **'Display some text!'**
-  String get displaySomeText;
-
   /// No description provided for @homeTitle.
   ///
   /// In en, this message translates to:
@@ -137,7 +125,7 @@ abstract class AppLocalizations {
   /// No description provided for @usageGuideText.
   ///
   /// In en, this message translates to:
-  /// **'Welcome to SeeMate AI. Choose Object recognition to hear what the camera sees. Choose Find object and select an item to hear its position in the frame.\n\nTo read printed text, choose Read text, point the camera at the page, then choose Capture and read text. The Stop reading button stops speech.\n\nIf voice commands are available, tap Speak a command, wait for the vibration, then say your command. SeeMate AI is not for navigation or obstacle avoidance.'**
+  /// **'Welcome to SeeMate AI. Choose Object recognition to hear what the camera sees, or Find object to select a supported item and hear its relative position. To read text, choose Read text, point the camera at the page, then choose Capture and read text. Choose Recognize banknotes to hear one Vietnamese note; a stable current denomination is announced again after about two seconds. This does not authenticate banknotes. Touch anywhere in the camera area to pause reading. Say Continue reading or choose an action to resume. Hold the microphone area, wait for vibration, speak and release to process. With TalkBack, activate once to start and again to finish; a Stop reading action is also available in its actions menu. SeeMate AI is not for navigation or obstacle avoidance.'**
   String get usageGuideText;
 
   /// No description provided for @chooseAssistanceMode.
@@ -169,18 +157,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Detection details'**
   String get detectionDetails;
-
-  /// No description provided for @homeLoadCities.
-  ///
-  /// In en, this message translates to:
-  /// **'Load cities'**
-  String get homeLoadCities;
-
-  /// No description provided for @homeLoadError.
-  ///
-  /// In en, this message translates to:
-  /// **'We couldn\'t load the cities. Please try again.'**
-  String get homeLoadError;
 
   /// No description provided for @retry.
   ///
@@ -263,7 +239,7 @@ abstract class AppLocalizations {
   /// No description provided for @voicePreparing.
   ///
   /// In en, this message translates to:
-  /// **'Preparing microphone. Tap to cancel'**
+  /// **'Preparing microphone. Wait for vibration before speaking'**
   String get voicePreparing;
 
   /// No description provided for @voiceCancel.
@@ -421,6 +397,282 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not load saved settings. Try again or save the settings shown here.'**
   String get settingsLoadError;
+
+  /// No description provided for @banknoteEvalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Banknote evaluation'**
+  String get banknoteEvalTitle;
+
+  /// No description provided for @banknoteEvalWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Evaluation only. One note at a time. Does not verify authenticity.'**
+  String get banknoteEvalWarning;
+
+  /// No description provided for @banknoteEvalStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start scanning'**
+  String get banknoteEvalStart;
+
+  /// No description provided for @banknoteEvalStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop reading'**
+  String get banknoteEvalStop;
+
+  /// No description provided for @banknoteEvalContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue scanning'**
+  String get banknoteEvalContinue;
+
+  /// No description provided for @banknoteEvalRepeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Read again'**
+  String get banknoteEvalRepeat;
+
+  /// No description provided for @banknoteEvalWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold one note flat in front of the camera.'**
+  String get banknoteEvalWaiting;
+
+  /// No description provided for @banknoteEvalUnclear.
+  ///
+  /// In en, this message translates to:
+  /// **'No stable denomination yet. Adjust the note in the frame.'**
+  String get banknoteEvalUnclear;
+
+  /// No description provided for @banknoteEvalMultiple.
+  ///
+  /// In en, this message translates to:
+  /// **'Show only one note at a time.'**
+  String get banknoteEvalMultiple;
+
+  /// No description provided for @banknoteEvalPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading stopped. Continue to start a new scan.'**
+  String get banknoteEvalPaused;
+
+  /// No description provided for @banknoteEvalFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognition unavailable. Stop and retry.'**
+  String get banknoteEvalFailed;
+
+  /// No description provided for @banknoteEvalMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This evaluation build has no banknote model.'**
+  String get banknoteEvalMissing;
+
+  /// No description provided for @banknoteEvalCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera unavailable or permission denied. Check Android settings and retry.'**
+  String get banknoteEvalCamera;
+
+  /// No description provided for @banknoteEvalSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Android settings'**
+  String get banknoteEvalSettings;
+
+  /// No description provided for @banknoteEvalVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline Vietnamese voice unavailable. Results are still shown.'**
+  String get banknoteEvalVoice;
+
+  /// No description provided for @banknoteEvalVnd1000.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognized: one thousand dong'**
+  String get banknoteEvalVnd1000;
+
+  /// No description provided for @banknoteEvalVnd2000.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognized: two thousand dong'**
+  String get banknoteEvalVnd2000;
+
+  /// No description provided for @banknoteEvalVnd5000.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognized: five thousand dong'**
+  String get banknoteEvalVnd5000;
+
+  /// No description provided for @banknoteEvalVnd10000.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognized: ten thousand dong'**
+  String get banknoteEvalVnd10000;
+
+  /// No description provided for @banknoteEvalVnd20000.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognized: twenty thousand dong'**
+  String get banknoteEvalVnd20000;
+
+  /// No description provided for @banknoteEvalVnd50000.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognized: fifty thousand dong'**
+  String get banknoteEvalVnd50000;
+
+  /// No description provided for @banknoteEvalVnd100000.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognized: one hundred thousand dong'**
+  String get banknoteEvalVnd100000;
+
+  /// No description provided for @banknoteEvalVnd200000.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognized: two hundred thousand dong'**
+  String get banknoteEvalVnd200000;
+
+  /// No description provided for @banknoteEvalVnd500000.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognized: five hundred thousand dong'**
+  String get banknoteEvalVnd500000;
+
+  /// No description provided for @modeBanknote.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognize banknotes'**
+  String get modeBanknote;
+
+  /// No description provided for @banknoteDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Hear the denomination of one Vietnamese banknote'**
+  String get banknoteDescription;
+
+  /// No description provided for @banknoteWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Denomination recognition only; does not authenticate banknotes.'**
+  String get banknoteWarning;
+
+  /// No description provided for @banknoteContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue reading'**
+  String get banknoteContinue;
+
+  /// No description provided for @banknoteMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This build does not include the banknote model.'**
+  String get banknoteMissing;
+
+  /// No description provided for @banknoteVoiceRequiresMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Open banknote recognition to use this command.'**
+  String get banknoteVoiceRequiresMode;
+
+  /// No description provided for @banknoteNoFreshResult.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no fresh result to repeat. Hold a banknote in front of the camera.'**
+  String get banknoteNoFreshResult;
+
+  /// No description provided for @voiceHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold to speak a command'**
+  String get voiceHold;
+
+  /// No description provided for @voiceStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start voice command'**
+  String get voiceStart;
+
+  /// No description provided for @voiceFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish voice command'**
+  String get voiceFinish;
+
+  /// No description provided for @voiceProcessing.
+  ///
+  /// In en, this message translates to:
+  /// **'Processing command'**
+  String get voiceProcessing;
+
+  /// No description provided for @voiceAskTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'What would you like to find? Hold the microphone and say its name.'**
+  String get voiceAskTarget;
+
+  /// No description provided for @voiceHelpCommands.
+  ///
+  /// In en, this message translates to:
+  /// **'Say recognize objects, find a chair, read text, recognize money, stop reading or speech rate settings.'**
+  String get voiceHelpCommands;
+
+  /// No description provided for @speechSlower.
+  ///
+  /// In en, this message translates to:
+  /// **'Slower'**
+  String get speechSlower;
+
+  /// No description provided for @speechFaster.
+  ///
+  /// In en, this message translates to:
+  /// **'Faster'**
+  String get speechFaster;
+
+  /// No description provided for @speechRateDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get speechRateDefault;
+
+  /// No description provided for @speechRateMinimum.
+  ///
+  /// In en, this message translates to:
+  /// **'Already at the slowest rate'**
+  String get speechRateMinimum;
+
+  /// No description provided for @speechRateMaximum.
+  ///
+  /// In en, this message translates to:
+  /// **'Already at the fastest rate'**
+  String get speechRateMaximum;
+
+  /// No description provided for @speechRateSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Speech rate updated'**
+  String get speechRateSample;
+
+  /// No description provided for @speechRateIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Say read faster, read slower or default rate.'**
+  String get speechRateIntro;
+
+  /// No description provided for @voiceNoFreshResult.
+  ///
+  /// In en, this message translates to:
+  /// **'No current result. Scan again or capture the text again.'**
+  String get voiceNoFreshResult;
+
+  /// No description provided for @voicePauseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Touch the camera area to pause; hold to speak. A Stop reading action is available in TalkBack.'**
+  String get voicePauseHint;
 }
 
 class _AppLocalizationsDelegate

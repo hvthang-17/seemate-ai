@@ -1,7 +1,13 @@
 import '../../../../shared/assistance_contracts/assistance_contracts.dart';
 
 /// Active operational mode of the SeeMate AI assistant.
-enum AssistanceMode { idle, objectRecognition, targetSearch, textReading }
+enum AssistanceMode {
+  idle,
+  objectRecognition,
+  targetSearch,
+  textReading,
+  banknoteRecognition,
+}
 
 /// Immutable UI state for the assistance feature.
 class AssistanceState {
@@ -18,6 +24,7 @@ class AssistanceState {
     this.hasDetectionResult = false,
     this.ocrCaptureFailed = false,
     this.voiceUnavailable = false,
+    this.feedbackPaused = false,
   });
 
   final AssistanceMode mode;
@@ -32,6 +39,7 @@ class AssistanceState {
   final bool hasDetectionResult;
   final bool ocrCaptureFailed;
   final bool voiceUnavailable;
+  final bool feedbackPaused;
 
   AssistanceState copyWith({
     AssistanceMode? mode,
@@ -52,6 +60,7 @@ class AssistanceState {
     bool? hasDetectionResult,
     bool? ocrCaptureFailed,
     bool? voiceUnavailable,
+    bool? feedbackPaused,
   }) {
     return AssistanceState(
       mode: mode ?? this.mode,
@@ -74,6 +83,7 @@ class AssistanceState {
       hasDetectionResult: hasDetectionResult ?? this.hasDetectionResult,
       ocrCaptureFailed: ocrCaptureFailed ?? this.ocrCaptureFailed,
       voiceUnavailable: voiceUnavailable ?? this.voiceUnavailable,
+      feedbackPaused: feedbackPaused ?? this.feedbackPaused,
     );
   }
 }

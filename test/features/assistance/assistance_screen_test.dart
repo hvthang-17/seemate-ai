@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_agentic_starter/features/assistance/domain/models/assistance_state.dart';
 import 'package:flutter_agentic_starter/features/assistance/presentation/assistance_providers.dart';
 import 'package:flutter_agentic_starter/features/assistance/presentation/assistance_screen.dart';
+import 'package:flutter_agentic_starter/features/assistance/presentation/voice_command_button.dart';
+import 'package:flutter_agentic_starter/features/assistance/presentation/assistance_mode_menu.dart';
 import 'package:flutter_agentic_starter/shared/assistance_contracts/assistance_contracts.dart';
 import 'package:flutter_agentic_starter/shared/i18n/generated/app_localizations.dart';
 
@@ -104,31 +106,73 @@ void main() {
     );
   }
 
-  testWidgets('displays accessible mode buttons and stop reading control', (
-    tester,
-  ) async {
-    final coordinator = FakeSpeechCoordinator();
-    final detector = FakeObjectDetector();
-    final reader = FakeTextReader();
+  testWidgets(
+    'displays accessible mode buttons without a dedicated stop control',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      final coordinator = FakeSpeechCoordinator();
+      final detector = FakeObjectDetector();
+      final reader = FakeTextReader();
 
-    await tester.pumpWidget(
-      buildTestSubject(
-        coordinator: coordinator,
-        detector: detector,
-        reader: reader,
-      ),
-    );
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        buildTestSubject(
+          coordinator: coordinator,
+          detector: detector,
+          reader: reader,
+        ),
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.text('Dừng đọc'), findsOneWidget);
-    expect(find.text('Nhận diện đồ vật'), findsOneWidget);
-    expect(find.text('Tìm đồ vật'), findsOneWidget);
-    expect(find.text('Đọc văn bản'), findsOneWidget);
+      expect(find.text('Dừng đọc'), findsNothing);
+      expect(find.text('Nhận diện đồ vật'), findsOneWidget);
+      expect(find.text('Tìm đồ vật'), findsOneWidget);
+      expect(find.text('Đọc văn bản'), findsOneWidget);
+      expect(find.text('Nhận diện tiền'), findsOneWidget);
 
-    // Verify touch target for stop reading is at least 48dp high
-    final stopButtonSize = tester.getSize(find.byType(ElevatedButton).first);
-    expect(stopButtonSize.height, greaterThanOrEqualTo(48.0));
-  });
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      semantics.dispose();
+    },
+  );
+
+  testWidgets(
+    'banknote mode preserves back behavior without redundant controls',
+    (tester) async {
+      final coordinator = FakeSpeechCoordinator();
+      final container = ProviderContainer(
+        overrides: [speechCoordinatorProvider.overrideWithValue(coordinator)],
+      );
+      addTearDown(container.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            locale: Locale('vi'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: AssistanceScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Nhận diện tiền'));
+      await tester.tap(find.text('Nhận diện tiền'));
+      await tester.pumpAndSettle();
+      expect(
+        container.read(assistanceNotifierProvider).mode,
+        AssistanceMode.banknoteRecognition,
+      );
+      expect(find.text('Nghe lại'), findsNothing);
+      expect(find.text('Dừng đọc'), findsNothing);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(
+        container.read(assistanceNotifierProvider).mode,
+        AssistanceMode.idle,
+      );
+      expect(find.text('Nhận diện tiền'), findsOneWidget);
+      expect(coordinator.stopCallCount, greaterThan(0));
+    },
+  );
 
   testWidgets('target picker lists only the 16 v1 model classes', (
     tester,
@@ -165,7 +209,7 @@ void main() {
     expect(find.text('Đang tìm chai nước...'), findsOneWidget);
   });
 
-  testWidgets('large text keeps modes reachable and stop pinned', (
+  testWidgets('large text keeps modes reachable and microphone pinned', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(320, 480));
@@ -187,26 +231,60 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final mic = tester.getRect(find.byTooltip('Nói lệnh'));
+    final mic = tester.getRect(find.byType(VoiceCommandButton));
     final settings = tester.getRect(find.byTooltip('Cài đặt'));
-    expect(mic.size, const Size(64, 64));
+    expect(mic.width, greaterThanOrEqualTo(96));
     expect(settings.size, const Size(64, 64));
-    expect(settings.left - mic.right, greaterThanOrEqualTo(16));
+    expect(mic.top, greaterThan(settings.bottom));
+    expect(tester.takeException(), isNull);
 
-    final stop = find.widgetWithText(ElevatedButton, 'Dừng đọc');
-    final stopBefore = tester.getRect(stop);
-    expect(stopBefore.height, greaterThanOrEqualTo(48));
+    final micBefore = tester.getRect(find.byType(VoiceCommandButton));
+    final money = find.text('Nhận diện tiền');
+    await tester.ensureVisible(money);
+    expect(money.hitTestable(), findsOneWidget);
+    expect(tester.getRect(find.byType(VoiceCommandButton)), micBefore);
     final read = find.text('Đọc văn bản');
-    await tester.scrollUntilVisible(read, 120);
-    expect(tester.getRect(stop), stopBefore);
+    await tester.ensureVisible(read);
     await tester.tap(read);
     await tester.pumpAndSettle();
-    expect(find.text('Bạn muốn làm gì?'), findsNothing);
-    expect(stop.hitTestable(), findsOneWidget);
+    expect(tester.getRect(find.byType(VoiceCommandButton)), micBefore);
+    expect(find.text('Dừng đọc'), findsNothing);
 
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
-    expect(find.text('Bạn muốn làm gì?'), findsOneWidget);
+    expect(find.byType(AssistanceModeMenu), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('all four actions remain available after switching modes', (
+    tester,
+  ) async {
+    final coordinator = FakeSpeechCoordinator();
+    final voice = FakeVoiceCommandService();
+    addTearDown(coordinator.dispose);
+    addTearDown(voice.dispose);
+    await tester.pumpWidget(
+      buildTestSubject(
+        coordinator: coordinator,
+        detector: FakeObjectDetector(),
+        reader: FakeTextReader(),
+        voice: voice,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final before = tester.getCenter(find.byType(VoiceCommandButton));
+    await tester.tap(find.text('Đọc văn bản'));
+    await tester.pumpAndSettle();
+    for (final label in [
+      'Nhận diện đồ vật',
+      'Tìm đồ vật',
+      'Đọc văn bản',
+      'Nhận diện tiền',
+    ]) {
+      expect(find.text(label).hitTestable(), findsOneWidget);
+    }
+    expect(tester.getCenter(find.byType(VoiceCommandButton)), before);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets(

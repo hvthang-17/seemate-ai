@@ -40,6 +40,14 @@ internal class VoiceCommandChannel(context: Context, messenger: BinaryMessenger)
                     call.argument<Number>("requestId"),
                     result,
                 )
+                "finish" -> {
+                    session?.let { current ->
+                        if (call.argument<Number>("requestId") == current.requestId) {
+                            current.finished.set(true)
+                        }
+                    }
+                    result.success(null)
+                }
                 "stop" -> stop(result, releaseModel = false)
                 "dispose" -> stop(result, releaseModel = true)
                 else -> result.notImplemented()
@@ -102,7 +110,7 @@ internal class VoiceCommandChannel(context: Context, messenger: BinaryMessenger)
 
     private fun runSession(current: ListeningSession): Outcome = try {
         val model = getRecognizer(current)
-        if (model == null || current.cancelled.get()) Outcome(Status.CANCELLED)
+        if (model == null || current.cancelled.get() || current.finished.get()) Outcome(Status.CANCELLED)
         else capture(current, model)
     } catch (_: SecurityException) {
         Outcome(Status.PERMISSION_DENIED)
@@ -137,7 +145,7 @@ internal class VoiceCommandChannel(context: Context, messenger: BinaryMessenger)
 
     @SuppressLint("MissingPermission") // Checked before and after model initialization.
     private fun capture(current: ListeningSession, model: OfflineRecognizer): Outcome {
-        if (current.cancelled.get()) return Outcome(Status.CANCELLED)
+        if (current.cancelled.get() || current.finished.get()) return Outcome(Status.CANCELLED)
         if (!hasMicrophonePermission()) return Outcome(Status.PERMISSION_DENIED)
         val minimum = AudioRecord.getMinBufferSize(
             SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT,
@@ -155,20 +163,20 @@ internal class VoiceCommandChannel(context: Context, messenger: BinaryMessenger)
             if (microphone.state != AudioRecord.STATE_INITIALIZED) {
                 return Outcome(Status.AUDIO_UNAVAILABLE)
             }
-            if (current.cancelled.get()) return Outcome(Status.CANCELLED)
+            if (current.cancelled.get() || current.finished.get()) return Outcome(Status.CANCELLED)
             microphone.startRecording()
             if (microphone.recordingState != AudioRecord.RECORDSTATE_RECORDING) {
                 return Outcome(Status.AUDIO_UNAVAILABLE)
             }
             current.requestId?.let { requestId ->
                 main.post {
-                    if (session === current && !current.cancelled.get()) {
+                    if (session === current && !current.cancelled.get() && !current.finished.get()) {
                         channel.invokeMethod("listeningStarted", requestId)
                     }
                 }
             }
             val deadline = SystemClock.elapsedRealtime() + current.timeoutMs
-            while (!current.cancelled.get() && SystemClock.elapsedRealtime() < deadline && length < waveform.size) {
+            while (!current.cancelled.get() && !current.finished.get() && SystemClock.elapsedRealtime() < deadline && length < waveform.size) {
                 val count = microphone.read(
                     samples, 0, minOf(samples.size, waveform.size - length), AudioRecord.READ_NON_BLOCKING,
                 )
@@ -210,6 +218,7 @@ internal class VoiceCommandChannel(context: Context, messenger: BinaryMessenger)
         private val result: MethodChannel.Result,
     ) {
         val cancelled = AtomicBoolean()
+        val finished = AtomicBoolean()
         fun reply(outcome: Outcome) = result.success(outcome.toWire())
     }
 

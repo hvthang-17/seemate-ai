@@ -9,12 +9,6 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get helloWorld => 'Hello World!';
-
-  @override
-  String get displaySomeText => 'Display some text!';
-
-  @override
   String get homeTitle => 'SeeMate AI';
 
   @override
@@ -28,7 +22,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get usageGuideText =>
-      'Welcome to SeeMate AI. Choose Object recognition to hear what the camera sees. Choose Find object and select an item to hear its position in the frame.\n\nTo read printed text, choose Read text, point the camera at the page, then choose Capture and read text. The Stop reading button stops speech.\n\nIf voice commands are available, tap Speak a command, wait for the vibration, then say your command. SeeMate AI is not for navigation or obstacle avoidance.';
+      'Welcome to SeeMate AI. Choose Object recognition to hear what the camera sees, or Find object to select a supported item and hear its relative position. To read text, choose Read text, point the camera at the page, then choose Capture and read text. Choose Recognize banknotes to hear one Vietnamese note; a stable current denomination is announced again after about two seconds. This does not authenticate banknotes. Touch anywhere in the camera area to pause reading. Say Continue reading or choose an action to resume. Hold the microphone area, wait for vibration, speak and release to process. With TalkBack, activate once to start and again to finish; a Stop reading action is also available in its actions menu. SeeMate AI is not for navigation or obstacle avoidance.';
 
   @override
   String get chooseAssistanceMode => 'Choose an action';
@@ -44,12 +38,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get detectionDetails => 'Detection details';
-
-  @override
-  String get homeLoadCities => 'Load cities';
-
-  @override
-  String get homeLoadError => 'We couldn\'t load the cities. Please try again.';
 
   @override
   String get retry => 'Retry';
@@ -93,7 +81,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get voiceListen => 'Speak a command';
 
   @override
-  String get voicePreparing => 'Preparing microphone. Tap to cancel';
+  String get voicePreparing =>
+      'Preparing microphone. Wait for vibration before speaking';
 
   @override
   String get voiceCancel => 'Listening. Tap to cancel';
@@ -189,4 +178,158 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsLoadError =>
       'Could not load saved settings. Try again or save the settings shown here.';
+
+  @override
+  String get banknoteEvalTitle => 'Banknote evaluation';
+
+  @override
+  String get banknoteEvalWarning =>
+      'Evaluation only. One note at a time. Does not verify authenticity.';
+
+  @override
+  String get banknoteEvalStart => 'Start scanning';
+
+  @override
+  String get banknoteEvalStop => 'Stop reading';
+
+  @override
+  String get banknoteEvalContinue => 'Continue scanning';
+
+  @override
+  String get banknoteEvalRepeat => 'Read again';
+
+  @override
+  String get banknoteEvalWaiting =>
+      'Hold one note flat in front of the camera.';
+
+  @override
+  String get banknoteEvalUnclear =>
+      'No stable denomination yet. Adjust the note in the frame.';
+
+  @override
+  String get banknoteEvalMultiple => 'Show only one note at a time.';
+
+  @override
+  String get banknoteEvalPaused =>
+      'Reading stopped. Continue to start a new scan.';
+
+  @override
+  String get banknoteEvalFailed => 'Recognition unavailable. Stop and retry.';
+
+  @override
+  String get banknoteEvalMissing =>
+      'This evaluation build has no banknote model.';
+
+  @override
+  String get banknoteEvalCamera =>
+      'Camera unavailable or permission denied. Check Android settings and retry.';
+
+  @override
+  String get banknoteEvalSettings => 'Open Android settings';
+
+  @override
+  String get banknoteEvalVoice =>
+      'Offline Vietnamese voice unavailable. Results are still shown.';
+
+  @override
+  String get banknoteEvalVnd1000 => 'Recognized: one thousand dong';
+
+  @override
+  String get banknoteEvalVnd2000 => 'Recognized: two thousand dong';
+
+  @override
+  String get banknoteEvalVnd5000 => 'Recognized: five thousand dong';
+
+  @override
+  String get banknoteEvalVnd10000 => 'Recognized: ten thousand dong';
+
+  @override
+  String get banknoteEvalVnd20000 => 'Recognized: twenty thousand dong';
+
+  @override
+  String get banknoteEvalVnd50000 => 'Recognized: fifty thousand dong';
+
+  @override
+  String get banknoteEvalVnd100000 => 'Recognized: one hundred thousand dong';
+
+  @override
+  String get banknoteEvalVnd200000 => 'Recognized: two hundred thousand dong';
+
+  @override
+  String get banknoteEvalVnd500000 => 'Recognized: five hundred thousand dong';
+
+  @override
+  String get modeBanknote => 'Recognize banknotes';
+
+  @override
+  String get banknoteDescription =>
+      'Hear the denomination of one Vietnamese banknote';
+
+  @override
+  String get banknoteWarning =>
+      'Denomination recognition only; does not authenticate banknotes.';
+
+  @override
+  String get banknoteContinue => 'Continue reading';
+
+  @override
+  String get banknoteMissing =>
+      'This build does not include the banknote model.';
+
+  @override
+  String get banknoteVoiceRequiresMode =>
+      'Open banknote recognition to use this command.';
+
+  @override
+  String get banknoteNoFreshResult =>
+      'There is no fresh result to repeat. Hold a banknote in front of the camera.';
+
+  @override
+  String get voiceHold => 'Hold to speak a command';
+
+  @override
+  String get voiceStart => 'Start voice command';
+
+  @override
+  String get voiceFinish => 'Finish voice command';
+
+  @override
+  String get voiceProcessing => 'Processing command';
+
+  @override
+  String get voiceAskTarget =>
+      'What would you like to find? Hold the microphone and say its name.';
+
+  @override
+  String get voiceHelpCommands =>
+      'Say recognize objects, find a chair, read text, recognize money, stop reading or speech rate settings.';
+
+  @override
+  String get speechSlower => 'Slower';
+
+  @override
+  String get speechFaster => 'Faster';
+
+  @override
+  String get speechRateDefault => 'Default';
+
+  @override
+  String get speechRateMinimum => 'Already at the slowest rate';
+
+  @override
+  String get speechRateMaximum => 'Already at the fastest rate';
+
+  @override
+  String get speechRateSample => 'Speech rate updated';
+
+  @override
+  String get speechRateIntro => 'Say read faster, read slower or default rate.';
+
+  @override
+  String get voiceNoFreshResult =>
+      'No current result. Scan again or capture the text again.';
+
+  @override
+  String get voicePauseHint =>
+      'Touch the camera area to pause; hold to speak. A Stop reading action is available in TalkBack.';
 }

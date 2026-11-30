@@ -15,9 +15,12 @@ final class AndroidVoiceCommandService implements VoiceCommandContract {
   bool _disposed = false;
   int _requestId = 0;
   void Function()? _onListening;
+  bool _active = false;
 
   Future<void> _onEvent(MethodCall call) async {
-    if (call.method == 'listeningStarted' && call.arguments == _requestId) {
+    if (_active &&
+        call.method == 'listeningStarted' &&
+        call.arguments == _requestId) {
       final callback = _onListening;
       _onListening = null;
       callback?.call();
@@ -32,8 +35,11 @@ final class AndroidVoiceCommandService implements VoiceCommandContract {
   Future<CommandResult> listenForCommand({
     Duration timeout = const Duration(seconds: 5),
     void Function()? onListening,
+    bool targetOnly = false,
   }) async {
     if (_disposed) return _failed(VoiceCommandFailure.cancelled);
+    if (_active) return _failed(VoiceCommandFailure.audioUnavailable);
+    _active = true;
     final requestId = ++_requestId;
     _onListening = onListening;
     final result = await _invoke<Map<Object?, Object?>>('listen', {
@@ -44,9 +50,10 @@ final class AndroidVoiceCommandService implements VoiceCommandContract {
       return _failed(VoiceCommandFailure.cancelled);
     }
     _onListening = null;
+    _active = false;
     final text = result?['text'];
     return switch (result?['status']) {
-      'recognized' when text is String => CommandResult.parse(text),
+      'recognized' when text is String => _parse(text, targetOnly: targetOnly),
       'no_match' => _failed(VoiceCommandFailure.timeout),
       'audio_unavailable' => _failed(VoiceCommandFailure.audioUnavailable),
       'permission_denied' => _failed(VoiceCommandFailure.permissionDenied),
@@ -54,6 +61,14 @@ final class AndroidVoiceCommandService implements VoiceCommandContract {
       'cancelled' => _failed(VoiceCommandFailure.cancelled),
       _ => _failed(VoiceCommandFailure.recognition),
     };
+  }
+
+  static CommandResult _parse(String text, {required bool targetOnly}) {
+    final command = CommandResult.parse(text);
+    if (!targetOnly || command.isUnderstood || text.trim().isEmpty) {
+      return command;
+    }
+    return CommandResult.parse('tìm $text');
   }
 
   static CommandResult _failed(VoiceCommandFailure failure) =>
@@ -70,7 +85,15 @@ final class AndroidVoiceCommandService implements VoiceCommandContract {
   }
 
   @override
+  Future<void> finishListening() async {
+    if (_disposed || !_active) return;
+    _onListening = null;
+    await _invoke<void>('finish', {'requestId': _requestId});
+  }
+
+  @override
   Future<void> stopListening() {
+    _active = false;
     _requestId++;
     _onListening = null;
     return _invoke<void>('stop');
@@ -80,6 +103,7 @@ final class AndroidVoiceCommandService implements VoiceCommandContract {
   void dispose() {
     if (_disposed) return;
     _disposed = true;
+    _active = false;
     _onListening = null;
     _channel.setMethodCallHandler(null);
     unawaited(_invoke<void>('dispose'));

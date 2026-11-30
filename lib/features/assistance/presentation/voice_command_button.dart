@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart' hide ObjectKey;
 import 'package:flutter/services.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/camera/camera_session_controller.dart';
@@ -9,14 +10,29 @@ import '../../../core/permissions/permission_service.dart';
 import '../../../shared/assistance_contracts/assistance_contracts.dart';
 import '../../../shared/i18n/i18n.dart';
 import '../../object_detection/domain/v1_detection_catalog.dart';
+import '../../banknote_recognition/presentation/banknote_recognition_provider.dart';
+import '../../banknote_recognition/presentation/banknote_description.dart';
 import '../domain/models/assistance_state.dart';
 import 'assistance_camera_providers.dart';
 import 'assistance_providers.dart';
+import '../../settings/presentation/settings_screen.dart';
+import '../../settings/presentation/assistance_preferences_provider.dart';
+
+part 'voice_command_dispatch.dart';
 
 class VoiceCommandButton extends ConsumerStatefulWidget {
-  const VoiceCommandButton({super.key, this.showLabel = false});
+  const VoiceCommandButton({
+    super.key,
+    this.showLabel = false,
+    this.overlay = false,
+    this.expanded = false,
+    this.settingsContext = false,
+  });
 
   final bool showLabel;
+  final bool overlay;
+  final bool expanded;
+  final bool settingsContext;
 
   @override
   ConsumerState<VoiceCommandButton> createState() => _VoiceCommandButtonState();
@@ -29,6 +45,8 @@ class _VoiceCommandButtonState extends ConsumerState<VoiceCommandButton> {
   bool _listening = false;
   bool _recordingRequested = false;
   bool _stopping = false;
+  bool _processing = false;
+  bool _awaitingTarget = false;
 
   @override
   void initState() {
@@ -47,6 +65,7 @@ class _VoiceCommandButtonState extends ConsumerState<VoiceCommandButton> {
   void _cancel() {
     final service = _activeService;
     if (service == null) return;
+    _processing = false;
     _request = null;
     _activeService = null;
     _recordingRequested = false;
@@ -79,7 +98,7 @@ class _VoiceCommandButtonState extends ConsumerState<VoiceCommandButton> {
   @override
   Widget build(BuildContext context) {
     final service = ref.watch(voiceCommandProvider);
-    if (service == null) return const SizedBox.shrink();
+
     if (ModalRoute.isCurrentOf(context) == false && _request != null) {
       scheduleMicrotask(() {
         if (mounted && ModalRoute.isCurrentOf(context) == false) _cancel();
@@ -92,42 +111,136 @@ class _VoiceCommandButtonState extends ConsumerState<VoiceCommandButton> {
       (_, _) => _cancel(),
     );
     final l10n = context.l10n;
-    final label = _listening
-        ? l10n.voiceCancel
+    final accessible = MediaQuery.accessibleNavigationOf(context);
+    final label = _processing
+        ? l10n.voiceProcessing
+        : _listening
+        ? l10n.voiceFinish
         : _request != null
         ? l10n.voicePreparing
-        : l10n.voiceListen;
-    final icon = Icon(_request != null ? Icons.mic_off : Icons.mic, size: 32);
-    final VoidCallback? onPressed = _stopping
-        ? null
-        : () {
-            if (_request == null) {
-              unawaited(_listen(service));
-            } else {
-              _cancel();
-            }
-          };
-    if (widget.showLabel && _request == null) {
-      return Tooltip(
-        message: label,
-        excludeFromSemantics: true,
-        child: FilledButton.tonalIcon(
-          style: FilledButton.styleFrom(
-            minimumSize: const Size(64, 64),
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-          ),
-          icon: icon,
-          label: Text(label),
-          onPressed: onPressed,
-        ),
-      );
+        : accessible
+        ? l10n.voiceStart
+        : l10n.voiceHold;
+    void activate() {
+      if (_processing || _stopping) return;
+      if (_request == null) {
+        unawaited(_listen(service));
+      } else {
+        _finish();
+      }
     }
-    return IconButton.filledTonal(
-      tooltip: label,
-      constraints: const BoxConstraints.tightFor(width: 64, height: 64),
-      icon: icon,
-      onPressed: onPressed,
+
+    final icon = Stack(
+      alignment: Alignment.center,
+      children: [
+        Icon(
+          Icons.mic_none,
+          size: widget.overlay ? 70 : 34,
+          color: Colors.black,
+        ),
+        Icon(
+          Icons.mic_none,
+          size: widget.overlay ? 64 : 30,
+          color: _listening
+              ? Colors.amber
+              : widget.overlay
+              ? Colors.white
+              : Theme.of(context).colorScheme.primary,
+        ),
+      ],
     );
+    return FocusableActionDetector(
+      actions: {
+        ActivateIntent: CallbackAction<ActivateIntent>(
+          onInvoke: (_) {
+            activate();
+            return null;
+          },
+        ),
+      },
+      child: Semantics(
+        button: true,
+        label: label,
+        hint: l10n.voicePauseHint,
+        customSemanticsActions: {
+          CustomSemanticsAction(label: l10n.modeStop): () {
+            _cancel();
+            unawaited(
+              ref.read(assistanceNotifierProvider.notifier).stopReading(),
+            );
+          },
+        },
+        onTap: activate,
+        child: Tooltip(
+          message: label,
+          excludeFromSemantics: true,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapDown: (_) {
+              if (_request == null) {
+                unawaited(
+                  ref
+                      .read(assistanceNotifierProvider.notifier)
+                      .pauseForMicrophone(),
+                );
+              }
+            },
+            excludeFromSemantics: true,
+            onLongPressStart: accessible || _processing || _stopping
+                ? null
+                : (_) => unawaited(_listen(service)),
+            onLongPressEnd: accessible ? null : (_) => _finish(),
+            onLongPressCancel: accessible ? null : _cancel,
+            child: SizedBox(
+              width: widget.expanded ? double.infinity : null,
+              height: widget.expanded ? double.infinity : null,
+              child: Center(
+                child: ExcludeSemantics(
+                  child: TextButton(
+                    onPressed: accessible ? activate : null,
+                    style: TextButton.styleFrom(
+                      minimumSize: Size.square(widget.overlay ? 112 : 64),
+                      padding: const EdgeInsets.all(8),
+                      backgroundColor: Colors.transparent,
+                    ),
+                    child: widget.showLabel
+                        ? Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [icon, Text(label)],
+                          )
+                        : icon,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _finish() {
+    if (_request == null || _processing) return;
+    if (!_listening) {
+      _cancel();
+      return;
+    }
+    setState(() {
+      _processing = true;
+      _listening = false;
+    });
+    unawaited(_finishService(_activeService!));
+  }
+
+  Future<void> _finishService(VoiceCommandContract service) async {
+    try {
+      await service.finishListening();
+    } on Exception {
+      if (mounted) {
+        _cancel();
+        _show(context.l10n.voiceNotUnderstood);
+      }
+    }
   }
 
   bool _isCurrent(Object request) =>
@@ -135,13 +248,25 @@ class _VoiceCommandButtonState extends ConsumerState<VoiceCommandButton> {
       identical(_request, request) &&
       (ModalRoute.isCurrentOf(context) ?? true);
 
-  Future<void> _listen(VoiceCommandContract service) async {
+  Future<void> _listen(VoiceCommandContract? service) async {
+    if (_request != null || _stopping || _processing) return;
     final request = Object();
     setState(() => _request = request);
     _activeService = service;
     final notifier = ref.read(assistanceNotifierProvider.notifier);
     var pausedSpeech = false;
     try {
+      pausedSpeech = true;
+      await notifier.beginVoiceInput(request);
+      if (!mounted ||
+          !_isCurrent(request) ||
+          !notifier.isVoiceInputCurrent(request)) {
+        return;
+      }
+      if (service == null) {
+        _show(context.l10n.voiceOfflineUnavailable);
+        return;
+      }
       final available = await service.isOfflineAvailable();
       if (!mounted || !_isCurrent(request)) return;
       if (!available) {
@@ -162,13 +287,10 @@ class _VoiceCommandButtonState extends ConsumerState<VoiceCommandButton> {
         return;
       }
 
-      pausedSpeech = true;
-      await notifier.beginVoiceInput(request);
-      if (!_isCurrent(request) || !notifier.isVoiceInputCurrent(request)) {
-        return;
-      }
       _recordingRequested = true;
       final result = await service.listenForCommand(
+        timeout: const Duration(seconds: 10),
+        targetOnly: _awaitingTarget,
         onListening: () {
           if (!_isCurrent(request)) return;
           setState(() => _listening = true);
@@ -179,10 +301,18 @@ class _VoiceCommandButtonState extends ConsumerState<VoiceCommandButton> {
       _activeService = null;
       _request = null;
       _recordingRequested = false;
-      setState(() => _listening = false);
+      setState(() {
+        _listening = false;
+        _processing = false;
+      });
       notifier.endVoiceInput(request);
       pausedSpeech = false;
-      await _dispatch(notifier, result);
+      setState(() => _processing = true);
+      try {
+        await _dispatch(notifier, result);
+      } finally {
+        if (mounted) setState(() => _processing = false);
+      }
     } on Exception {
       if (mounted && _isCurrent(request)) {
         _show(context.l10n.voiceNotUnderstood);
@@ -193,71 +323,22 @@ class _VoiceCommandButtonState extends ConsumerState<VoiceCommandButton> {
         _request = null;
         _activeService = null;
         _recordingRequested = false;
-        if (mounted) setState(() => _listening = false);
+        if (mounted) {
+          setState(() {
+            _listening = false;
+            _processing = false;
+          });
+        }
       }
     }
   }
 
-  Future<void> _dispatch(
-    AssistanceNotifier notifier,
-    CommandResult result,
-  ) async {
-    final l10n = context.l10n;
-    if (result.failure case final failure?) {
-      final message = switch (failure) {
-        VoiceCommandFailure.unavailable => l10n.voiceOfflineUnavailable,
-        VoiceCommandFailure.permissionDenied => l10n.voiceMicrophoneDenied,
-        VoiceCommandFailure.cancelled => null,
-        VoiceCommandFailure.timeout ||
-        VoiceCommandFailure.audioUnavailable ||
-        VoiceCommandFailure.recognition => l10n.voiceNotUnderstood,
-      };
-      if (message != null) _show(message);
-      return;
-    }
-    if (!result.isUnderstood) {
-      _show(l10n.voiceNotUnderstood);
-      return;
-    }
-    switch (result.action) {
-      case AssistanceAction.recognizeObjects:
-        notifier.selectMode(AssistanceMode.objectRecognition);
-      case AssistanceAction.findObject:
-        final target = result.targetKey;
-        if (target == null || !v1DetectionLabels.containsValue(target)) {
-          _show(l10n.unsupportedObject);
-        } else {
-          notifier.setTargetObject(target);
-        }
-      case AssistanceAction.readText:
-        notifier.selectMode(AssistanceMode.textReading);
-      case AssistanceAction.stopReading:
-        ref.read(cameraSessionProvider)?.cancelCapture();
-        await notifier.stopReading();
-      case AssistanceAction.returnHome:
-        ref.read(cameraSessionProvider)?.cancelCapture();
-        notifier.selectMode(AssistanceMode.idle);
-      case AssistanceAction.captureText:
-        if (ref.read(assistanceNotifierProvider).mode !=
-            AssistanceMode.textReading) {
-          _show(l10n.voiceCaptureRequiresTextMode);
-          return;
-        }
-        final CameraSessionController? session = ref.read(
-          cameraSessionProvider,
-        );
-        if (session == null ||
-            session.status != CameraSessionStatus.previewing) {
-          _show(l10n.ocrCaptureFailed);
-          return;
-        }
-        await notifier.captureAndReadText(session.capturePreviewFrame);
-      case null:
-        _show(l10n.voiceNotUnderstood);
-    }
-  }
-
   void _show(String text) {
+    unawaited(
+      ref
+          .read(speechCoordinatorProvider)
+          .speak(text, priority: SpeechPriority.high),
+    );
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(text)));

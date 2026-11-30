@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../shared/assistance_contracts/assistance_contracts.dart';
 import '../domain/models/assistance_state.dart';
+import '../../banknote_recognition/presentation/banknote_recognition_provider.dart';
 
 final speechCoordinatorProvider = Provider<SpeechCoordinatorContract>((ref) {
   final coordinator = FakeSpeechCoordinator();
@@ -66,13 +67,22 @@ class AssistanceNotifier extends Notifier<AssistanceState> {
 
   void selectMode(AssistanceMode mode) {
     if (state.mode == mode && !_feedbackPaused) return;
+    final previousMode = state.mode;
     _feedbackPaused = false;
+    if (previousMode == AssistanceMode.banknoteRecognition) {
+      ref.read(banknoteRecognitionProvider.notifier).stop();
+    }
+    if (previousMode == AssistanceMode.objectRecognition ||
+        previousMode == AssistanceMode.targetSearch) {
+      ref.invalidate(objectDetectorProvider);
+    }
 
     _invalidateSession();
     unawaited(ref.read(speechCoordinatorProvider).stop());
 
     state = state.copyWith(
       mode: mode,
+      feedbackPaused: false,
       clearTargetKey: mode != AssistanceMode.targetSearch,
       detectedObjects: const [],
       isProcessing: false,
@@ -87,9 +97,13 @@ class AssistanceNotifier extends Notifier<AssistanceState> {
         AssistanceMode.objectRecognition => 'Đang nhận diện đồ vật xung quanh',
         AssistanceMode.targetSearch => 'Đang tìm kiếm đồ vật được chọn',
         AssistanceMode.textReading => 'Sẵn sàng đọc văn bản',
+        AssistanceMode.banknoteRecognition => null,
         AssistanceMode.idle => 'Đã dừng tất cả các chế độ',
       },
     );
+    if (mode == AssistanceMode.banknoteRecognition) {
+      ref.read(banknoteRecognitionProvider.notifier).start();
+    }
   }
 
   void setTargetObject(ObjectKey key) {
@@ -98,12 +112,16 @@ class AssistanceNotifier extends Notifier<AssistanceState> {
         !_feedbackPaused) {
       return;
     }
+    if (state.mode == AssistanceMode.banknoteRecognition) {
+      ref.read(banknoteRecognitionProvider.notifier).stop();
+    }
     _feedbackPaused = false;
 
     _invalidateSession();
     unawaited(ref.read(speechCoordinatorProvider).stop());
     state = state.copyWith(
       mode: AssistanceMode.targetSearch,
+      feedbackPaused: false,
       targetKey: key,
       detectedObjects: const [],
       isProcessing: false,
@@ -251,6 +269,8 @@ class AssistanceNotifier extends Notifier<AssistanceState> {
         state = state.copyWith(isProcessing: false, ocrCaptureFailed: true);
         return;
       }
+      _feedbackPaused = false;
+      state = state.copyWith(feedbackPaused: false);
       final reader = ref.read(textReaderProvider);
       final result = await reader.readText(frame, cancelToken: cancellation);
       frame.release();
@@ -272,7 +292,9 @@ class AssistanceNotifier extends Notifier<AssistanceState> {
                 : 'Đã trích xuất văn bản',
           );
 
-          if (ocrResult.isNotEmpty && _voiceInputRequest == null) {
+          if (ocrResult.isNotEmpty &&
+              !_feedbackPaused &&
+              _voiceInputRequest == null) {
             final coordinator = ref.read(speechCoordinatorProvider);
             final spoken = await coordinator.speak(
               ocrResult.fullText,
@@ -290,6 +312,9 @@ class AssistanceNotifier extends Notifier<AssistanceState> {
   }
 
   Future<void> stopReading() async {
+    if (state.mode == AssistanceMode.banknoteRecognition) {
+      ref.read(banknoteRecognitionProvider.notifier).stop();
+    }
     _invalidateSession();
     _feedbackPaused = true;
     _voiceInputRequest = null;
@@ -299,23 +324,72 @@ class AssistanceNotifier extends Notifier<AssistanceState> {
       isProcessing: false,
       clearSpokenFeedback: true,
       statusMessage: 'Đã dừng đọc',
+      feedbackPaused: true,
     );
     await ref.read(speechCoordinatorProvider).stop();
   }
 
-  Future<void> beginVoiceInput(Object request) {
-    _voiceInputRequest = request;
+  Future<void> resumeReading() async {
+    _feedbackPaused = false;
+    state = state.copyWith(feedbackPaused: false);
+    if (state.mode == AssistanceMode.banknoteRecognition) {
+      ref.read(banknoteRecognitionProvider.notifier).resume();
+    } else if (state.mode == AssistanceMode.textReading) {
+      await repeatReading();
+    }
+  }
+
+  Future<bool> repeatReading() async {
+    if (state.mode == AssistanceMode.banknoteRecognition) {
+      return ref.read(banknoteRecognitionProvider.notifier).repeat();
+    }
+    final text = state.mode == AssistanceMode.textReading
+        ? state.ocrResult?.fullText
+        : null;
+    if (text == null || text.isEmpty) return false;
+    return ref
+        .read(speechCoordinatorProvider)
+        .speak(text, priority: SpeechPriority.high);
+  }
+
+  /// Touching the mic is also the offline, non-speech-dependent pause action.
+  Future<void> pauseForMicrophone() {
+    _feedbackPaused = true;
+    _invalidateSession();
+    if (state.mode == AssistanceMode.banknoteRecognition) {
+      ref.read(banknoteRecognitionProvider.notifier).stop();
+    }
+    state = state.copyWith(feedbackPaused: true, isProcessing: false);
     return ref.read(speechCoordinatorProvider).stop();
   }
 
-  void endVoiceInput(Object request) {
-    if (identical(_voiceInputRequest, request)) _voiceInputRequest = null;
+  Future<void> beginVoiceInput(Object request) {
+    final stopped = pauseForMicrophone();
+    _voiceInputRequest = request;
+    if (state.mode == AssistanceMode.banknoteRecognition) {
+      ref.read(banknoteRecognitionProvider.notifier).beginVoiceInput(request);
+    }
+    return stopped;
   }
+
+  void endVoiceInput(Object request) {
+    if (identical(_voiceInputRequest, request)) {
+      _voiceInputRequest = null;
+      if (state.mode == AssistanceMode.banknoteRecognition) {
+        ref.read(banknoteRecognitionProvider.notifier).endVoiceInput(request);
+      }
+    }
+  }
+
+  bool get hasVoiceInput => _voiceInputRequest != null;
 
   bool isVoiceInputCurrent(Object request) =>
       identical(_voiceInputRequest, request);
 
   void suspendFeedback() {
+    if (state.mode == AssistanceMode.banknoteRecognition) {
+      ref.read(banknoteRecognitionProvider.notifier).suspend();
+    }
     _invalidateSession();
     state = state.copyWith(isProcessing: false, clearSpokenFeedback: true);
     unawaited(ref.read(speechCoordinatorProvider).stop());

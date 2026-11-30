@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart' hide ObjectKey;
+import 'package:flutter_agentic_starter/features/assistance/presentation/voice_command_button.dart';
 import 'package:flutter_agentic_starter/core/camera/camera_session_controller.dart';
 import 'package:flutter_agentic_starter/core/permissions/permission_service.dart';
 import 'package:flutter_agentic_starter/features/assistance/presentation/assistance_camera_panel.dart';
@@ -16,6 +17,9 @@ void main() {
   ) async {
     final driver = FakeCameraDriverAdapter();
     final coordinator = FakeSpeechCoordinator();
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        FakeAccessibilityFeatures(accessibleNavigation: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     final voice = FakeVoiceCommandService();
     final reader = FakeTextReader();
     addTearDown(coordinator.dispose);
@@ -62,7 +66,7 @@ void main() {
     );
     Future<void> say(String command) async {
       voice.enqueueResult(CommandResult.parse(command));
-      await tester.tap(find.byTooltip('Speak a command'));
+      await tester.tap(find.byTooltip('Start voice command'));
       await tester.pump();
     }
 
@@ -76,10 +80,22 @@ void main() {
     await tester.pumpAndSettle();
     expect(frame.isReleased, isTrue);
     expect(find.text('91%'), findsOneWidget);
+    final micBeforeScroll = tester.getCenter(
+      find.byTooltip('Start voice command'),
+    );
+    await tester.drag(find.byType(ListView).first, const Offset(0, -180));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Detection details'));
     await tester.pumpAndSettle();
     expect(find.textContaining('0.600, 0.200, 0.900, 0.700'), findsOneWidget);
-    expect(coordinator.spokenUtterances, ['chai nước bên phải']);
+    expect(
+      tester.getCenter(find.byTooltip('Start voice command')),
+      micBeforeScroll,
+    );
+    expect(coordinator.spokenUtterances, [
+      'Object recognition',
+      'chai nước bên phải',
+    ]);
 
     await say('dừng đọc');
     await tester.pumpAndSettle();
@@ -95,7 +111,10 @@ void main() {
     driver.emitSyntheticFrame();
     await tester.pumpAndSettle();
     expect(find.text('88%'), findsOneWidget);
-    expect(coordinator.spokenUtterances, ['chai nước bên phải']);
+    expect(coordinator.spokenUtterances, [
+      'Object recognition',
+      'chai nước bên phải',
+    ]);
 
     await say('đọc văn bản');
     await tester.pumpAndSettle();
@@ -109,10 +128,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(driver.isStreaming, isFalse);
     expect(reader.receivedFrames.single.isReleased, isTrue);
+    await tester.drag(find.byType(ListView).first, const Offset(0, -180));
+    await tester.pumpAndSettle();
     expect(find.text('Xin chào SeeMate AI'), findsOneWidget);
     expect(coordinator.spokenUtterances.last, 'Xin chào SeeMate AI');
 
-    await tester.tap(find.text('Stop reading'));
+    await tester.tapAt(
+      tester.getTopLeft(find.byType(VoiceCommandButton)) + const Offset(12, 12),
+    );
     await tester.pumpAndSettle();
     expect(coordinator.stopCallCount, greaterThanOrEqualTo(4));
     expect(coordinator.currentState, SpeechState.idle);

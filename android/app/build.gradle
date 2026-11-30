@@ -5,6 +5,49 @@ plugins {
     id "dev.flutter.flutter-gradle-plugin"
 }
 
+def banknoteModelDir = providers.gradleProperty("seemateBanknoteModelDir").orNull
+def sharedOrtAar = providers.gradleProperty("seemateSharedOrtAar").orNull
+def banknoteIntegratedTest = providers.gradleProperty("seemateBanknoteIntegratedTest").orNull
+if (banknoteIntegratedTest != null && !(banknoteIntegratedTest in ["true", "false"])) {
+    throw new GradleException("seemateBanknoteIntegratedTest must be true or false")
+}
+def integratedBanknoteEvaluation = banknoteIntegratedTest == "true"
+if (integratedBanknoteEvaluation && (banknoteModelDir == null || sharedOrtAar == null ||
+    !providers.gradleProperty("seemateModelDir").isPresent() ||
+    !providers.gradleProperty("seemateZipformerModelDir").isPresent())) {
+    throw new GradleException("Integrated banknote evaluation requires all model directories and verified shared ORT")
+}
+if (banknoteModelDir != null && providers.gradleProperty("seemateZipformerModelDir").isPresent() && sharedOrtAar == null) {
+    throw new GradleException("Combined banknote/Zipformer evaluation requires verified seemateSharedOrtAar")
+}
+if (sharedOrtAar != null) {
+    if (banknoteModelDir == null || !providers.gradleProperty("seemateZipformerModelDir").isPresent()) {
+        throw new GradleException("Shared ORT is only for combined banknote/Zipformer evaluation")
+    }
+    def sha = { byte[] bytes -> java.security.MessageDigest.getInstance("SHA-256").digest(bytes).encodeHex().toString() }
+    def sherpaFile = file(providers.gradleProperty("seemateSherpaAar").get())
+    if (sha(sherpaFile.bytes) != "a8d09d1d32f3eb8520482c6d3d43fae674681c5b050385967c70a3c2c9bf0ee7") {
+        throw new GradleException("Shared ORT requires the pinned Sherpa2.0.1 AAR")
+    }
+    new java.util.zip.ZipFile(file(sharedOrtAar)).withCloseable { archive ->
+        def manifest = new groovy.json.JsonSlurper().parse(archive.getInputStream(archive.getEntry("seemate-shared-runtime.json")))
+        if (manifest.ort_sha256 != "01518867f78241138b6aa25925802e843a4fa9085af8d303d49e35bbb52aff4d" ||
+            manifest.sherpa_sha256 != sha(sherpaFile.bytes)) throw new GradleException("Invalid shared-runtime provenance")
+        new java.util.zip.ZipFile(sherpaFile).withCloseable { voice ->
+            ["arm64-v8a", "armeabi-v7a", "x86", "x86_64"].each { abi ->
+                def core = "jni/${abi}/libonnxruntime.so"
+                if (archive.getEntry(core) != null || archive.getEntry("jni/${abi}/libonnxruntime4j_jni.so") == null ||
+                    sha(voice.getInputStream(voice.getEntry(core)).bytes) != manifest.shared_core_sha256_by_abi[abi]) {
+                    throw new GradleException("Shared-runtime ABI mismatch: ${abi}")
+                }
+            }
+        }
+        if (archive.getEntry("META-INF/LICENSE-onnxruntime") == null || archive.getEntry("META-INF/ThirdPartyNotices-onnxruntime.txt") == null) {
+            throw new GradleException("Shared-runtime notices missing")
+        }
+    }
+}
+
 def localModelDir = providers.gradleProperty("seemateModelDir").orNull
 def localZipformerModelDir = providers.gradleProperty("seemateZipformerModelDir").orNull
 def localSherpaAar = providers.gradleProperty("seemateSherpaAar").orNull
@@ -26,6 +69,10 @@ android {
         jvmTarget = JavaVersion.VERSION_1_8
     }
 
+    if (banknoteModelDir != null) {
+        testBuildType "release"
+    }
+
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "dev.example.flutteragenticstarter"
@@ -35,6 +82,12 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["seemateAppLabel"] = integratedBanknoteEvaluation ?
+            "SeeMate AI — Test" : "@string/seemate_app_name"
+        if (banknoteModelDir != null) {
+            applicationIdSuffix integratedBanknoteEvaluation ? ".banknoteinternal" : ".banknotespike"
+            testInstrumentationRunner "dev.example.flutteragenticstarter.BanknoteSmokeInstrumentation"
+        }
     }
 
     buildTypes {
@@ -42,7 +95,7 @@ android {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.debug
-            if (localModelDir != null || localZipformerModelDir != null) {
+            if (localModelDir != null || localZipformerModelDir != null || banknoteModelDir != null) {
                 // Keep the vendor SDK's JNI classes intact in the local evaluation APK.
                 minifyEnabled false
                 shrinkResources false
@@ -51,9 +104,14 @@ android {
     }
 
     sourceSets {
+        if (banknoteModelDir != null) {
+            androidTest.java.srcDir("src/banknoteAndroidTest/kotlin")
+            androidTest.java.srcDir(sharedOrtAar == null ? "src/banknoteOnlyAndroidTest/kotlin" : "src/banknoteZipformerAndroidTest/kotlin")
+        }
+        main.java.srcDir(banknoteModelDir == null ? "src/noBanknote/kotlin" : "src/localBanknote/kotlin")
         main.java.srcDir(localModelDir == null ? "src/noDetection/kotlin" : "src/localDetection/kotlin")
         main.java.srcDir(localZipformerModelDir == null ? "src/noVoiceCommands/kotlin" : "src/localZipformer/kotlin")
-        if (localModelDir != null || localZipformerModelDir != null) {
+        if (localModelDir != null || localZipformerModelDir != null || banknoteModelDir != null) {
             release.manifest.srcFile("src/localDetection/AndroidManifest.xml")
         }
     }
@@ -129,6 +187,25 @@ if (localZipformerModelDir != null) {
                 modelFile.fileValue(voiceModel)
             }
             variant.sources.assets.addGeneratedSourceDirectory(stageVoiceModel) { it.outputDirectory }
+        })
+    }
+}
+
+
+if (banknoteModelDir != null) {
+    dependencies {
+        if (sharedOrtAar == null) implementation "com.microsoft.onnxruntime:onnxruntime-android:1.32.0"
+        else implementation files(sharedOrtAar)
+    }
+    def banknoteModel = new File(file(banknoteModelDir), "best.onnx")
+    androidComponents {
+        onVariants(selector().all(), { variant ->
+            def stageBanknote = tasks.register(
+                "stage${variant.name.capitalize()}SeeMateBanknoteModel", StageSeeMateModel
+            ) {
+                modelFile.fileValue(banknoteModel)
+            }
+            variant.sources.assets.addGeneratedSourceDirectory(stageBanknote) { it.outputDirectory }
         })
     }
 }

@@ -15,7 +15,7 @@ internal class VoiceCommandChannel(
             when (call.method) {
                 "isOfflineAvailable" -> result.success(false)
                 "listen" -> result.success(mapOf("status" to "unavailable"))
-                "stop", "dispose" -> result.success(null)
+                "finish", "stop", "dispose" -> result.success(null)
                 else -> result.notImplemented()
             }
         }

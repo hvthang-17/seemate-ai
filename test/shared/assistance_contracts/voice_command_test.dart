@@ -3,6 +3,79 @@ import 'package:flutter_agentic_starter/shared/assistance_contracts/assistance_c
 
 void main() {
   group('CommandResult parser', () {
+    test(
+      'parses planned aliases and settings without broad phrase matches',
+      () {
+        final phrases = <String, AssistanceAction>{
+          'đồ vật': AssistanceAction.recognizeObjects,
+          'xem phía trước': AssistanceAction.recognizeObjects,
+          'đọc tiền': AssistanceAction.recognizeBanknotes,
+          'đọc tiếp': AssistanceAction.continueReading,
+          'nhắc lại': AssistanceAction.repeatReading,
+          'im lặng': AssistanceAction.stopReading,
+          'chụp văn bản': AssistanceAction.captureText,
+          'cài đặt': AssistanceAction.openSettings,
+          'cài đặt tốc độ đọc': AssistanceAction.openSettings,
+          'đọc nhanh hơn': AssistanceAction.increaseSpeechRate,
+          'đọc chậm hơn': AssistanceAction.decreaseSpeechRate,
+          'tốc độ mặc định': AssistanceAction.resetSpeechRate,
+          'tốc độ hiện tại': AssistanceAction.querySpeechRate,
+          'hướng dẫn': AssistanceAction.help,
+          'tôi có thể nói gì': AssistanceAction.help,
+        };
+        for (final entry in phrases.entries) {
+          expect(CommandResult.parse(entry.key).action, entry.value);
+          expect(CommandResult.parse('xin ${entry.key}').action, isNull);
+        }
+      },
+    );
+
+    test('supports prompted search and exact target with classifier', () {
+      for (final phrase in ['tìm đồ vật', 'tìm vật']) {
+        final result = CommandResult.parse(phrase);
+        expect(result.action, AssistanceAction.findObject);
+        expect(result.targetKey, isNull);
+        expect(result.isSupported, isTrue);
+      }
+      expect(CommandResult.parse('tìm cái ghế').targetKey, ObjectKey.chair);
+      expect(CommandResult.parse('tìm cái vật không tồn tại').isSupported, isFalse);
+    });
+    test(
+      'parses exact banknote controls without accepting surrounding speech',
+      () {
+        expect(
+          CommandResult.parse('nhận diện tiền').action,
+          AssistanceAction.recognizeBanknotes,
+        );
+        expect(
+          CommandResult.parse('ĐỌC MỆNH GIÁ!').action,
+          AssistanceAction.recognizeBanknotes,
+        );
+        expect(
+          CommandResult.parse('tiếp tục đọc').action,
+          AssistanceAction.continueReading,
+        );
+        expect(
+          CommandResult.parse('nghe lại').action,
+          AssistanceAction.repeatReading,
+        );
+        expect(
+          CommandResult.parse('tôi muốn nhận diện tiền').isUnderstood,
+          isFalse,
+        );
+        expect(CommandResult.parse('nghe lại câu nói').isUnderstood, isFalse);
+        expect(CommandResult.parse('').isUnderstood, isFalse);
+        expect(
+          CommandResult.parse('nhận diện').action,
+          AssistanceAction.recognizeObjects,
+        );
+        expect(
+          CommandResult.parse('chụp').action,
+          AssistanceAction.captureText,
+        );
+      },
+    );
+
     test('parses return home and rejects incomplete command matches', () {
       expect(
         CommandResult.parse('QUAY LẠI!').action,

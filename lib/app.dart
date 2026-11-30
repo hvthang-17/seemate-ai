@@ -23,6 +23,8 @@ import 'features/assistance/presentation/assistance_camera_providers.dart';
 import 'features/assistance/presentation/assistance_providers.dart';
 import 'features/assistance/presentation/first_use_guide.dart';
 import 'features/object_detection/data/mediapipe_object_detector.dart';
+import 'features/banknote_recognition/data/onnx_banknote_recognizer.dart';
+import 'features/banknote_recognition/presentation/banknote_recognition_provider.dart';
 import 'features/settings/data/local_assistance_preferences_repository.dart';
 import 'features/speech/data/android_speech_coordinator.dart';
 import 'features/speech/data/android_voice_command_service.dart';
@@ -89,6 +91,9 @@ Future<void> initializeFlutterApp() async {
           legacyGuideStoreProvider.overrideWithValue(legacyAndroidPreferences),
           cameraDriverProvider.overrideWith((ref) => FlutterCameraDriver()),
           cameraDetectionEnabledProvider.overrideWithValue(true),
+          banknoteRecognizerFactoryProvider.overrideWithValue(
+            OnnxBanknoteRecognizer.new,
+          ),
           voiceCommandProvider.overrideWith((ref) {
             final service = AndroidVoiceCommandService();
             ref.onDispose(service.dispose);

@@ -3,7 +3,7 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <application
-        android:label="@string/seemate_app_name"
+        android:label="${seemateAppLabel}"
         android:name="${applicationName}"
         android:icon="@mipmap/seemate_launcher">
         <meta-data

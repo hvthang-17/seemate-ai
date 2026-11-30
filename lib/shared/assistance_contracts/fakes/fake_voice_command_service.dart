@@ -22,6 +22,7 @@ class FakeVoiceCommandService implements VoiceCommandContract {
   Future<CommandResult> listenForCommand({
     Duration timeout = const Duration(seconds: 5),
     void Function()? onListening,
+    bool targetOnly = false,
   }) async {
     isListening = true;
     try {
@@ -38,6 +39,11 @@ class FakeVoiceCommandService implements VoiceCommandContract {
     } finally {
       isListening = false;
     }
+  }
+
+  @override
+  Future<void> finishListening() async {
+    isListening = false;
   }
 
   @override

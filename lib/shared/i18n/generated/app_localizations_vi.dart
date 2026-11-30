@@ -9,12 +9,6 @@ class AppLocalizationsVi extends AppLocalizations {
   AppLocalizationsVi([String locale = 'vi']) : super(locale);
 
   @override
-  String get helloWorld => 'Xin chào!';
-
-  @override
-  String get displaySomeText => 'Hiển thị văn bản!';
-
-  @override
   String get homeTitle => 'SeeMate AI';
 
   @override
@@ -28,7 +22,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get usageGuideText =>
-      'Chào mừng bạn đến với SeeMate AI. Chọn Nhận diện đồ vật để nghe tên những vật trong khung hình. Chọn Tìm đồ vật và chọn vật bạn muốn tìm để nghe vị trí của vật trong khung hình.\n\nĐể nghe đọc chữ in, chọn Đọc văn bản, hướng máy ảnh vào trang giấy rồi chọn Chụp và đọc văn bản. Nút Dừng đọc sẽ ngắt giọng nói.\n\nNếu bản cài hỗ trợ lệnh giọng nói, chạm Nói lệnh, đợi máy rung rồi nói lệnh. SeeMate AI không dùng để dẫn đường hoặc tránh chướng ngại vật.';
+      'Để nghe mệnh giá, chọn Nhận diện tiền rồi đưa từng tờ tiền phẳng vào camera. Mệnh giá được đọc lại khoảng hai giây khi tờ tiền vẫn được nhận diện ổn định. Chức năng không kiểm tra tiền thật hay giả. Chào mừng bạn đến với SeeMate AI. Chọn Nhận diện đồ vật để nghe tên những vật trong khung hình. Chọn Tìm đồ vật và chọn vật bạn muốn tìm để nghe vị trí của vật trong khung hình.\n\nĐể nghe đọc chữ in, chọn Đọc văn bản, hướng máy ảnh vào trang giấy rồi chọn Chụp và đọc văn bản. Chạm vào bất kỳ vị trí nào trong khung camera để dừng đọc. Nói Tiếp tục đọc hoặc chọn lại chức năng để đọc tiếp.\n\nNếu bản cài hỗ trợ lệnh giọng nói, giữ micro, đợi máy rung rồi nói và thả tay để xử lý. Khi bật TalkBack, kích hoạt micro để bắt đầu, kích hoạt lần nữa để kết thúc. SeeMate AI không dùng để dẫn đường hoặc tránh chướng ngại vật.';
 
   @override
   String get chooseAssistanceMode => 'Bạn muốn làm gì?';
@@ -44,13 +38,6 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get detectionDetails => 'Chi tiết nhận diện';
-
-  @override
-  String get homeLoadCities => 'Tải danh sách thành phố';
-
-  @override
-  String get homeLoadError =>
-      'Không thể tải danh sách thành phố. Vui lòng thử lại.';
 
   @override
   String get retry => 'Thử lại';
@@ -94,7 +81,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get voiceListen => 'Nói lệnh';
 
   @override
-  String get voicePreparing => 'Đang chuẩn bị micro. Chạm để hủy';
+  String get voicePreparing => 'Đang chuẩn bị micro. Đợi rung trước khi nói';
 
   @override
   String get voiceCancel => 'Đang nghe. Chạm để hủy';
@@ -189,4 +176,155 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get settingsLoadError =>
       'Không thể tải cài đặt đã lưu. Hãy thử lại hoặc lưu cài đặt đang hiển thị.';
+
+  @override
+  String get banknoteEvalTitle => 'Đánh giá nhận diện tiền';
+
+  @override
+  String get banknoteEvalWarning =>
+      'Bản đánh giá. Đưa từng tờ tiền vào camera. Không kiểm tra tiền thật/giả.';
+
+  @override
+  String get banknoteEvalStart => 'Bắt đầu quét';
+
+  @override
+  String get banknoteEvalStop => 'Dừng đọc';
+
+  @override
+  String get banknoteEvalContinue => 'Tiếp tục quét';
+
+  @override
+  String get banknoteEvalRepeat => 'Nghe lại';
+
+  @override
+  String get banknoteEvalWaiting =>
+      'Đưa một tờ tiền phẳng trước camera và giữ máy ổn định.';
+
+  @override
+  String get banknoteEvalUnclear =>
+      'Chưa nhận diện ổn định. Hãy điều chỉnh tờ tiền trong khung hình.';
+
+  @override
+  String get banknoteEvalMultiple => 'Hãy đưa từng tờ tiền vào camera.';
+
+  @override
+  String get banknoteEvalPaused => 'Đã dừng đọc. Chọn Tiếp tục để quét lại.';
+
+  @override
+  String get banknoteEvalFailed => 'Không thể nhận diện. Hãy dừng và thử lại.';
+
+  @override
+  String get banknoteEvalMissing => 'Bản đánh giá này chưa có model tiền.';
+
+  @override
+  String get banknoteEvalCamera =>
+      'Camera chưa sẵn sàng hoặc bị từ chối quyền. Kiểm tra Cài đặt Android rồi thử lại.';
+
+  @override
+  String get banknoteEvalSettings => 'Mở Cài đặt Android';
+
+  @override
+  String get banknoteEvalVoice =>
+      'Chưa có giọng Việt ngoại tuyến. Kết quả vẫn được hiển thị.';
+
+  @override
+  String get banknoteEvalVnd1000 => 'Nhận diện được: một nghìn đồng';
+
+  @override
+  String get banknoteEvalVnd2000 => 'Nhận diện được: hai nghìn đồng';
+
+  @override
+  String get banknoteEvalVnd5000 => 'Nhận diện được: năm nghìn đồng';
+
+  @override
+  String get banknoteEvalVnd10000 => 'Nhận diện được: mười nghìn đồng';
+
+  @override
+  String get banknoteEvalVnd20000 => 'Nhận diện được: hai mươi nghìn đồng';
+
+  @override
+  String get banknoteEvalVnd50000 => 'Nhận diện được: năm mươi nghìn đồng';
+
+  @override
+  String get banknoteEvalVnd100000 => 'Nhận diện được: một trăm nghìn đồng';
+
+  @override
+  String get banknoteEvalVnd200000 => 'Nhận diện được: hai trăm nghìn đồng';
+
+  @override
+  String get banknoteEvalVnd500000 => 'Nhận diện được: năm trăm nghìn đồng';
+
+  @override
+  String get modeBanknote => 'Nhận diện tiền';
+
+  @override
+  String get banknoteDescription => 'Nghe mệnh giá một tờ tiền Việt Nam';
+
+  @override
+  String get banknoteWarning =>
+      'Chỉ nhận diện mệnh giá, không kiểm tra tiền thật/giả.';
+
+  @override
+  String get banknoteContinue => 'Tiếp tục đọc';
+
+  @override
+  String get banknoteMissing =>
+      'Bản ứng dụng này chưa có model nhận diện tiền.';
+
+  @override
+  String get banknoteVoiceRequiresMode =>
+      'Hãy mở Nhận diện tiền để dùng lệnh này.';
+
+  @override
+  String get banknoteNoFreshResult =>
+      'Chưa có kết quả mới để đọc lại. Hãy giữ tờ tiền trước camera.';
+
+  @override
+  String get voiceHold => 'Giữ để nói lệnh';
+
+  @override
+  String get voiceStart => 'Bắt đầu nói lệnh';
+
+  @override
+  String get voiceFinish => 'Kết thúc nói lệnh';
+
+  @override
+  String get voiceProcessing => 'Đang xử lý lệnh';
+
+  @override
+  String get voiceAskTarget => 'Bạn muốn tìm vật gì? Giữ micro để nói tên vật.';
+
+  @override
+  String get voiceHelpCommands =>
+      'Bạn có thể nói: Nhận diện đồ vật, Tìm ghế, Đọc chữ, Nhận diện tiền, Dừng đọc hoặc Cài đặt tốc độ đọc.';
+
+  @override
+  String get speechSlower => 'Chậm hơn';
+
+  @override
+  String get speechFaster => 'Nhanh hơn';
+
+  @override
+  String get speechRateDefault => 'Mặc định';
+
+  @override
+  String get speechRateMinimum => 'Đã ở tốc độ chậm nhất';
+
+  @override
+  String get speechRateMaximum => 'Đã ở tốc độ nhanh nhất';
+
+  @override
+  String get speechRateSample => 'Đã cập nhật tốc độ đọc';
+
+  @override
+  String get speechRateIntro =>
+      'Bạn có thể nói Đọc nhanh hơn, Đọc chậm hơn hoặc Tốc độ mặc định.';
+
+  @override
+  String get voiceNoFreshResult =>
+      'Chưa có kết quả còn hiệu lực. Hãy quét lại hoặc chụp lại văn bản.';
+
+  @override
+  String get voicePauseHint =>
+      'Chạm vùng camera để dừng đọc, giữ để nói lệnh. Có thao tác Dừng đọc trong menu TalkBack.';
 }

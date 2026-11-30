@@ -14,11 +14,6 @@ import 'package:dio/dio.dart' as _i361;
 import 'package:get_it/get_it.dart' as _i174;
 import 'package:injectable/injectable.dart' as _i526;
 
-import '../../features/home/data/repositories/city_repository_impl.dart'
-    as _i702;
-import '../../features/home/data/sources/city_api.dart' as _i443;
-import '../../features/home/domain/repositories/city_repository.dart' as _i968;
-import '../../features/home/domain/use_cases/get_cities.dart' as _i221;
 import '../analytics/posthog_analytics_provider.dart' as _i382;
 import '../auth/secure_storage_service.dart' as _i921;
 import '../auth/session_manager.dart' as _i287;
@@ -78,9 +73,6 @@ extension GetItInjectableX on _i174.GetIt {
       () => registerModule.dioNonAuth,
       instanceName: 'NonAuthDio',
     );
-    gh.lazySingleton<_i443.CityApi>(
-      () => _i443.CityApiImpl(gh<_i361.Dio>(instanceName: 'NonAuthDio')),
-    );
     gh.lazySingleton<_i428.TokenManager>(
       () => _i428.TokenManager(gh<_i921.SecureStorageService>()),
     );
@@ -101,12 +93,6 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i1030.PermissionViewModel>(
       () => _i1030.PermissionViewModel(gh<_i271.PermissionService>()),
-    );
-    gh.lazySingleton<_i968.CityRepository>(
-      () => _i702.CityRepositoryImpl(gh<_i443.CityApi>()),
-    );
-    gh.factory<_i221.GetCities>(
-      () => _i221.GetCities(gh<_i968.CityRepository>()),
     );
     return this;
   }
