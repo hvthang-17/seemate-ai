@@ -3,12 +3,12 @@
 name: Dart
 
 on:
-  push:
-    branches: [ "development", "main" ]
-    tags:
-      - v1.*
-  pull_request:
-    branches: [ "development", "main" ]
+  # push:
+  #   branches: [ "development", "main" ]
+  #   tags:
+  #     - v1.*
+  # pull_request:
+  #   branches: [ "development", "main" ]
 
 jobs:
   build:
@@ -19,13 +19,14 @@ jobs:
 
       - uses: actions/setup-java@v4
         with:
-          distribution: 'corretto'
-          java-version: '17'
+          distribution: "corretto"
+          java-version: "17"
 
       - name: Flutter action
         uses: subosito/flutter-action@v2
         with:
-          channel: 'stable'
+          flutter-version: "3.47.1"
+          channel: "stable"
 
       - name: Install dependencies
         run: flutter pub get

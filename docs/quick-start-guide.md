@@ -2,6 +2,9 @@
 
 ## Run the app
 
+CI uses Flutter **3.47.1**. Use the same version locally to match its Android
+toolchain checks; upgrade Flutter and the Android build tools together.
+
 Run these commands from the repository root with Flutter installed and an
 Android emulator or physical device connected:
 
