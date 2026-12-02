@@ -3,9 +3,9 @@ type: Project Memory
 title: Decision Changes
 description: Accepted or superseded decisions that change future implementation choices.
 tags: [okf-memory, flutter-agentic-starter, decisions]
-timestamp: 2026-11-30T00:00:00+07:00
+timestamp: 2026-12-02T00:00:00+07:00
 memory_category: decision-changes
-merged_through: 2026-11-11
+merged_through: 2026-11-30
 ---
 
 # Current Decisions
@@ -21,3 +21,9 @@ merged_through: 2026-11-11
 * Detection v1 covers 16 EfficientDet-Lite0 classes. Recognition and the target picker share the same catalog. Wallet, Keys, and Bread are deferred to a future model upgrade.
 * `seemateModelDir` selects the local evaluation build that packages MediaPipe Tasks and the exact int8 model and removes the INTERNET permission. The regular build returns a typed missing-model result while privacy and artifact distribution decisions are pending.
 * Zipformer Vietnamese 30M int8 is the sole bundled offline command model. The user reported fairly stable command execution on Realme 5i. Upstream model is CC-BY-NC-ND-4.0 and needs licensing review before product distribution.
+
+* User authorized main-app banknote integration I01–I07 as internal evaluation before production quality/licensing closure. Keep a separate test package and full offline object/OCR/voice capabilities.
+* User accepts considering AGPL for banknote distribution; this is not yet distribution clearance. Audited ONNX metadata says AGPL-3.0 while the model card says MIT.
+* User selected DangKhoa09/yolo26-vietnamese-money for planned single-note, nine-denomination continuous offline recognition. Evaluate best.onnx first and best.pt for reference/export; selection is complete, implementation/licensing/artifact/device validation remain pending.
+* User removed the optional cloud-recognition extension and its test backend; keep the on-device assistance flows.
+* Remove the inherited city-loading demo and its route; retain shared infrastructure used by SeeMate AI.

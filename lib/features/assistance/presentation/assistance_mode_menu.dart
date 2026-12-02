@@ -22,6 +22,7 @@ class AssistanceModeMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final colors = Theme.of(context).colorScheme;
     final actions = [
       (
         AssistanceMode.objectRecognition,
@@ -73,10 +74,17 @@ class AssistanceModeMenu extends StatelessWidget {
                                 minimumSize: const Size(48, 64),
                                 padding: const EdgeInsets.all(12),
                                 backgroundColor: selected
-                                    ? Theme.of(
-                                        context,
-                                      ).colorScheme.primaryContainer
-                                    : null,
+                                    ? colors.primaryContainer
+                                    : colors.surfaceContainerLow,
+                                foregroundColor: selected
+                                    ? colors.onPrimaryContainer
+                                    : colors.primary,
+                                side: BorderSide(
+                                  color: selected
+                                      ? colors.primary
+                                      : colors.outline,
+                                  width: selected ? 2 : 1,
+                                ),
                               ),
                               onPressed: callback,
                               child: Column(

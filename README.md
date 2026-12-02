@@ -90,7 +90,7 @@ Danh mục thực tế nằm trong [v1_detection_catalog.dart](lib/features/obje
 - Cài đặt tốc độ **0,5–2,0×**, bước **0,1×**, mặc định **1,0×**.
 - Có điều chỉnh tốc độ bằng giọng nói hoặc nút/slider; lưu lựa chọn cục bộ.
 - Có bật/tắt phản hồi tự động và chỉnh khoảng hạn chế lặp thông báo đồ vật. Khoảng lặp mệnh giá 2 giây thuộc cấu hình ổn định tiền riêng.
-- Giao diện có bản địa hóa Việt/Anh, theme sáng/tối, nhãn semantics, hỗ trợ tăng cỡ chữ và cách kích hoạt micro cho TalkBack. Vẫn còn một số chuỗi tiếng Việt trong code; chưa coi là bản địa hóa hoàn chỉnh.
+- Giao diện có bản địa hóa Việt/Anh, theme sáng mặc định (có hỗ trợ theme tối), nhãn semantics, hỗ trợ tăng cỡ chữ và cách kích hoạt micro cho TalkBack. Vẫn còn một số chuỗi tiếng Việt trong code; chưa coi là bản địa hóa hoàn chỉnh.
 
 ## Cách sử dụng
 

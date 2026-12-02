@@ -311,7 +311,9 @@ class _CameraPanelLayout extends StatelessWidget {
                   fit: StackFit.expand,
                   children: [
                     ColoredBox(
-                      color: Colors.black,
+                      color: preview == null
+                          ? Theme.of(context).colorScheme.primaryContainer
+                          : Colors.black,
                       // CameraPreview owns the orientation-aware aspect ratio.
                       // Center removes tight viewport sizing, preventing stretch.
                       child: preview == null

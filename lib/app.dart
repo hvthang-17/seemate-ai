@@ -151,7 +151,7 @@ final class AppView extends StatefulWidget {
 }
 
 final class AppViewState extends State<AppView> {
-  ThemeMode _themeMode = ThemeMode.system;
+  ThemeMode _themeMode = ThemeMode.light;
 
   void setThemeMode(ThemeMode mode) {
     safeSetState(() {

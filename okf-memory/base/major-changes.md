@@ -3,9 +3,9 @@ type: Project Memory
 title: Major Changes
 description: Significant repository changes agents should know before editing.
 tags: [okf-memory, flutter-agentic-starter, major-changes]
-timestamp: 2026-11-30T00:00:00+07:00
+timestamp: 2026-12-02T00:00:00+07:00
 memory_category: major-changes
-merged_through: 2026-11-11
+merged_through: 2026-11-30
 ---
 
 # Current Major Changes
@@ -28,3 +28,13 @@ merged_through: 2026-11-11
 
 * Android uses the localZipformer source set with Sherpa-ONNX 2.0.1 for model-enabled builds. Zipformer captures bounded PCM in memory and decodes whole utterances. The model is cached until disposal.
 * The temporary microphone transcript screen and Android system recognition comparison were removed once offline Zipformer commands had been evaluated.
+
+* Physical-device UX feedback supersedes dedicated Stop/Resume bar: entire fixed camera viewport is the mic hit target; quick touch pauses, hold records and only explicit action resumes. Preserve icon size/native preview ratio, minimal banknote panel, and fresh stable-frame automatic denomination repeat around2s. No speech-dependent pause fallback.
+* User authorized incremental unified-screen UX improvements: hold/release mic with TalkBack toggle, persistent mode controls, shared Stop/Resume, and voice speech-rate settings. Reuse current camera/STT/TTS/preferences; implementation task source is tasks/tasks-seemate-ux-improvements.md. Device accessibility validation remains separate.
+* Main assistance UI now integrates a fourth banknote mode with single camera routing, shared TTS, exact voice controls and lazy owned model sessions. Internal `.banknoteinternal` build retains all offline models; user will self-test the APK. Production license/quality gates remain open.
+* User confirmed banknote recognition works in the physical-device evaluation app. Specific denominations/sides/trials and speech outcomes were not reported; full banknote quality acceptance remains pending.
+* Shared ONNX1.28.2 derived Java/JNI artifact verifies core equality with pinned Sherpa across4ABIs; internal combined runtime smoke passed on Realme. Silence decode produced text, so speech accuracy/false activation remains unverified. Camera evaluation entrypoint installed separately; main routes unchanged. Release notices provenance and banknote quality gate remain unresolved.
+* Banknote isolated ONNX runtime and synthetic preprocessing passed on Realme5i Android10; full real-note G1 remains unpassed. Default no-banknote Kotlin compilation verified separately.
+* Added pinned YOLO26 banknote audit, Dart domain/stability/adapter and isolated Android ONNX evaluation channel. Full main-screen feature remains behind plan G0/G1. Actual raw output[1,13,8400] requires NMS and lexical class mapping, not enum ordinals.
+* Sherpa2.0.1 AAR and ONNX Runtime Android both ship libonnxruntime.so; evaluation build rejects combined banknote+Zipformer flags until ABI compatibility is verified.
+* Removed the `/cities-demo` route and city feature, dedicated tests, strings, API path, and generated DI registrations. Current guidance references assistance features instead.

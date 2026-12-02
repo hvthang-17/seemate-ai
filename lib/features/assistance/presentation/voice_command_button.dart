@@ -130,25 +130,23 @@ class _VoiceCommandButtonState extends ConsumerState<VoiceCommandButton> {
       }
     }
 
-    final icon = Stack(
-      alignment: Alignment.center,
-      children: [
-        Icon(
-          Icons.mic_none,
-          size: widget.overlay ? 70 : 34,
-          color: Colors.black,
-        ),
-        Icon(
-          Icons.mic_none,
-          size: widget.overlay ? 64 : 30,
-          color: _listening
-              ? Colors.amber
-              : widget.overlay
-              ? Colors.white
-              : Theme.of(context).colorScheme.primary,
-        ),
-      ],
+    final colors = Theme.of(context).colorScheme;
+    final microphoneColor = _listening ? colors.error : colors.primary;
+    final glyph = Icon(
+      Icons.mic,
+      size: widget.overlay ? 64 : 30,
+      color: microphoneColor,
     );
+    final icon = widget.overlay
+        ? DecoratedBox(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: _listening ? colors.errorContainer : colors.surface,
+              border: Border.all(color: microphoneColor, width: 2),
+            ),
+            child: Padding(padding: const EdgeInsets.all(10), child: glyph),
+          )
+        : glyph;
     return FocusableActionDetector(
       actions: {
         ActivateIntent: CallbackAction<ActivateIntent>(

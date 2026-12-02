@@ -30,6 +30,8 @@ okf_version: "0.1"
 
 * [2026-11-30](daily/2026-11-30.md) - City demo removal memory log.
 
+* [2026-12-02](daily/2026-12-02.md) - Brighter app palette.
+
 # Sources
 
 * [Google Cloud OKF announcement](https://cloud.google.com/blog/products/data-analytics/how-the-open-knowledge-format-can-improve-data-sharing)

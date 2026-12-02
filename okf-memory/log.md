@@ -52,3 +52,7 @@
 
 * **Rollover**: Merged the 2026-11-11 daily patterns, decisions, and major changes into base memory.
 * **Update**: Recorded removal of the city demo and aligned active agent guidance with the Android assistance implementation.
+
+## 2026-12-02
+
+* **Rollover**: Consolidated durable decisions and changes from 2026-11-30.
