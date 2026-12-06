@@ -12,6 +12,26 @@ DEFAULT_MODEL = "gemini-3.1-flash-lite"
 LOGGER = logging.getLogger(__name__)
 
 
+def _rejection_reason(data):
+    """Classify Google errors without logging their raw content."""
+    try:
+        error = json.loads(data)["error"]
+        if any(isinstance(detail, dict) and detail.get("reason") == "API_KEY_INVALID"
+               for detail in error.get("details", [])):
+            return "api_key_invalid"
+        status = error.get("status")
+        if status == "FAILED_PRECONDITION":
+            message = error.get("message", "")
+            if isinstance(message, str) and "location is not supported" in message.lower():
+                return "location_not_supported"
+            return "failed_precondition"
+        if status == "INVALID_ARGUMENT":
+            return "invalid_argument"
+    except (ValueError, KeyError, TypeError, AttributeError):
+        pass
+    return "unknown"
+
+
 class UpstreamError(Exception):
     def __init__(self, status, code):
         self.status = status
@@ -56,7 +76,12 @@ class Gemini:
             if response.status == 429:
                 raise UpstreamError(429, "quota_exceeded")
             if response.status != 200:
-                LOGGER.warning("Gemini returned HTTP %s", response.status)
+                reason = "unknown"
+                if response.status == 400:
+                    data = await response.content.read(8193)
+                    if len(data) <= 8192:
+                        reason = _rejection_reason(data)
+                LOGGER.warning("Gemini returned HTTP %s (%s)", response.status, reason)
                 raise UpstreamError(502, "upstream_error")
             data = bytearray()
             async for block in response.content.iter_chunked(8192):
