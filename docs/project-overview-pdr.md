@@ -111,3 +111,9 @@ Cải tiến theo thử thiết bị: vùng chạm micro phủ khung camera và 
 riêng; chạm để tạm dừng, giữ để nói, dùng Tiếp tục đọc hoặc chọn tác vụ để đọc tiếp.
 Khung xem giữ đúng tỷ lệ; chế độ tiền rút gọn nội dung và lặp mệnh giá theo khung
 hình ổn định hiện tại. Chi tiết tại [task cải tiến](../tasks/tasks-seemate-ux-improvements.md).
+
+## Phân tích đồ vật online — 06/12/2026
+
+Đề xuất giữ Nhận diện đồ vật trên máy, thêm Phân tích online một ảnh qua backend Gemini và tự chọn local/online cho Tìm [tên vật] theo danh mục model. Chỉ gửi ảnh khi người dùng cho phép và đủ điều kiện mạng; không mở rộng sang OCR/tiền/STT. Đã thử trên LAN và xác minh proxy HTTPS trên Render Oregon với ảnh mẫu. Còn chờ nghiệm thu APK HTTPS ngoài LAN. Xem [task online](../tasks/tasks-online-object-detection.md).
+
+ON01 chốt mặc định tắt online và bật chỉ Wi-Fi. Sau khi đồng ý, mỗi hành động online chỉ gửi một JPEG mới qua backend, cùng tên vật nếu tìm kiếm. OCR, tiền, STT và telemetry nằm ngoài ngoại lệ. [Hợp đồng ON01](../tasks/tasks-online-object-detection.md#12-hợp-đồng-tích-hợp-on01).

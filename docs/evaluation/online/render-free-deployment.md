@@ -1,5 +1,11 @@
 # ON10 — Demo HTTPS trên Render Free
 
+## Kết quả bản demo Oregon
+
+- Dịch vụ Render Free và PostgreSQL đặt cùng vùng Oregon. Lần thử trước ở Singapore nhận `location_not_supported` từ Gemini.
+- [Health check Oregon](https://seemate-ai-oregon.onrender.com/health) trả `{"status":"ok"}`. Một yêu cầu `analyze` với ảnh mẫu của repo trả HTTP 200, nhận diện chìa khóa ở bên trái.
+- APK `seemate-online-https.apk` đã được build với endpoint Oregon. Đã kiểm tra chữ ký, ba model và manifest chặn HTTP cleartext. Còn chờ kiểm thử camera, tìm vật, Wi-Fi khác và dữ liệu di động trên Android thật.
+
 ## Quyết định
 
 - Chạy một Python Web Service trên Render Free cho đợt thử của hai sinh viên. Giữ Gemini ở Free tier.
@@ -40,10 +46,10 @@ Gần ngày demo, tạo **New → Postgres → Free**, rồi tạo **New → Web
 
 Giữ thư mục gốc để proxy tìm được prompt và schema. Nhập secret trực tiếp trên Render. Khi xoay khóa, cập nhật secret, deploy lại, xác minh một lượt phân tích ảnh mẫu rồi thu hồi khóa cũ. [Render Web Services](https://render.com/docs/web-services) · [Secrets](https://render.com/docs/configure-environment-variables) · [Health checks](https://render.com/docs/health-checks)
 
-Khi Render cấp URL HTTPS, build APK từ PowerShell ở thư mục gốc. Thay `ten-dich-vu` bằng tên thật.
+Build bản demo Oregon từ PowerShell ở thư mục gốc. Thay hostname nếu dịch vụ được tạo lại.
 
 ```powershell
-& ./tool/banknote/build_integrated_test.ps1 -HttpsEndpoint 'https://ten-dich-vu.onrender.com/v1/detect'
+& ./tool/banknote/build_integrated_test.ps1 -HttpsEndpoint 'https://seemate-ai-oregon.onrender.com/v1/detect'
 ```
 
 APK nằm tại `build/app/outputs/apk/release/seemate-online-https.apk` và cài với tên **SeeMate AI HTTPS**.

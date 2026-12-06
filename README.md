@@ -24,28 +24,29 @@ Dự án phát triển từ **Flutter Agentic Starter** của tsnAnh, sử dụn
 
 ## Trạng thái dự án
 
-Mô tả được đối chiếu với mã nguồn ngày **01/12/2026**.
+Mô tả được đối chiếu với mã nguồn ngày **06/12/2026**.
 
 | Hạng mục | Trạng thái |
 | --- | --- |
-| Bốn chức năng hỗ trợ | Đã tích hợp trong màn hình chính Android |
+| Chức năng hỗ trợ | Bốn chế độ trên thiết bị và Phân tích online trong bản có cấu hình backend |
+| Demo HTTPS | Render Oregon đã trả HTTP 200 cho ảnh mẫu chìa khóa. APK tích hợp đã build, còn chờ thử Android ngoài LAN |
 | Camera, OCR, TTS, STT và cài đặt cục bộ | Có adapter Android và luồng điều phối |
 | Nhận diện tiền | Có trong bản nội bộ đóng gói model; người dùng đã xác nhận nhận diện được trong thử nghiệm trước |
 | UX sau phản hồi thiết bị | Đã sửa vùng chạm micro, tỷ lệ preview, bỏ thanh Dừng đọc và rút gọn chế độ tiền |
-| Kiểm tra tự động gần nhất | 170 test đạt qua 36 file chạy riêng; analyzer sạch, APK nội bộ build thành công trong đợt sửa ngày 30/11/2026 |
+| Kiểm thử đã ghi nhận | 203 test Flutter và analyzer sạch ở đợt đồng bộ giao diện; 14 test backend ON10 gồm PostgreSQL cục bộ |
 | Kiểm chứng thực tế | Cần thử lại bản UX mới, TalkBack, toàn bộ mệnh giá/hai mặt và mức chính xác trên thiết bị mục tiêu |
 | Phát hành chính thức | Chưa hoàn tất kiểm chứng chất lượng, ký phát hành và rà soát giấy phép model/runtime |
 
 Các kết quả trên là bằng chứng của lần kiểm tra đã ghi nhận, không thay thế việc chạy lại kiểm tra trên checkout hoặc môi trường khác. Bản clone mới **không tự có đủ model/AAR**. Build mặc định và build nội bộ đầy đủ model có khả năng khác nhau.
 
-Demo tải danh sách thành phố và route `/cities-demo` đã được loại bỏ. Luồng hybrid Gemini/backend thử nghiệm cũng đã được loại bỏ; hiện không cần API key, backend LAN hay URL HTTPS cho các chức năng AI cốt lõi.
+Các luồng AI trên thiết bị chạy độc lập với backend. Bản demo HTTPS có thêm nhận diện qua Gemini, với khóa API đặt trên Render.
 
 ## Chức năng hiện tại
 
 ### 1. Nhận diện đồ vật
 
 - Quét camera liên tục, lọc kết quả theo độ tin cậy và tính ổn định.
-- Hiển thị tên vật và đọc tên/vị trí tương đối **trái, giữa, phải trong khung hình**.
+- Hiển thị tên và độ tin cậy. Đọc các vật đã nhận diện ổn định theo thứ tự **trái → giữa → phải trong khung hình**.
 - Hạn chế lặp thông báo cùng vật/vị trí qua bộ điều phối giọng nói.
 - Phạm vi hiện được ứng dụng công bố là **16 lớp**:
 
@@ -64,7 +65,7 @@ Danh mục thực tế nằm trong [v1_detection_catalog.dart](lib/features/obje
 - Chọn vật trong danh sách hoặc nói câu như **“Tìm chai nước”**.
 - Chỉ thông báo kết quả phù hợp với mục tiêu đã chọn.
 - Hỗ trợ luồng hỏi tên vật: nói “Tìm vật”, nghe hướng dẫn rồi giữ micro để trả lời.
-- Mục tiêu ngoài danh mục được báo chưa hỗ trợ; không suy diễn nhãn hoặc khoảng cách.
+- Tìm trong 16 lớp bằng model trên thiết bị. Trên bản có backend, mục tiêu ngoài danh mục có thể được tìm qua Gemini sau khi người dùng đồng ý và đủ điều kiện mạng.
 
 ### 3. Đọc văn bản
 
@@ -83,19 +84,24 @@ Danh mục thực tế nằm trong [v1_detection_catalog.dart](lib/features/obje
 - Màn hình chính rút gọn còn kết quả/trạng thái cần thiết và lỗi quan trọng; đã bỏ các nút Nghe lại/Tiếp tục và chi tiết kỹ thuật riêng trong panel tiền.
 - Không đếm số tờ, không cộng tổng tiền, không xác thực tiền thật/giả.
 
-### 5. Giọng nói, cài đặt và khả năng tiếp cận
+### 5. Phân tích online
+
+- Nói hoặc chọn **Phân tích online** để gửi một JPEG mới cho mỗi yêu cầu. Mặc định tính năng tắt và chỉ gửi qua Wi-Fi sau khi được bật.
+- Bản HTTPS demo dùng proxy Python trên Render, PostgreSQL cho bộ đếm hạn mức và Gemini 3.1 Flash Lite. [Deploy Render và build APK HTTPS](docs/evaluation/online/render-free-deployment.md)
+
+### 6. Giọng nói, cài đặt và khả năng tiếp cận
 
 - Nhận lệnh tiếng Việt ngoại tuyến bằng Zipformer khi bản cài có đủ tài nguyên.
 - Phát giọng đọc bằng Android TTS; kiểm tra giọng Việt ngoại tuyến sẵn có trên máy.
 - Cài đặt tốc độ **0,5–2,0×**, bước **0,1×**, mặc định **1,0×**.
 - Có điều chỉnh tốc độ bằng giọng nói hoặc nút/slider; lưu lựa chọn cục bộ.
 - Có bật/tắt phản hồi tự động và chỉnh khoảng hạn chế lặp thông báo đồ vật. Khoảng lặp mệnh giá 2 giây thuộc cấu hình ổn định tiền riêng.
-- Giao diện có bản địa hóa Việt/Anh, theme sáng mặc định (có hỗ trợ theme tối), nhãn semantics, hỗ trợ tăng cỡ chữ và cách kích hoạt micro cho TalkBack. Vẫn còn một số chuỗi tiếng Việt trong code; chưa coi là bản địa hóa hoàn chỉnh.
+- Giao diện có bản địa hóa Việt/Anh, theme tối mặc định (đổi sang sáng trong Cài đặt hoặc qua micro), nhãn semantics, hỗ trợ tăng cỡ chữ và cách kích hoạt micro cho TalkBack. Vẫn còn một số chuỗi tiếng Việt trong code; chưa coi là bản địa hóa hoàn chỉnh.
 
 ## Cách sử dụng
 
 1. Mở ứng dụng, nghe hoặc xem hướng dẫn lần đầu.
-2. Chọn một trong bốn chức năng bằng nút chạm hoặc lệnh nói.
+2. Chọn chức năng bằng nút chạm hoặc lệnh nói. Bản có backend hiển thị thêm nút **Phân tích online**.
 3. Cấp quyền camera khi cần; cấp quyền micro khi muốn ra lệnh.
 4. Hướng camera vào vật, văn bản hoặc một tờ tiền.
 
@@ -107,7 +113,7 @@ Danh mục thực tế nằm trong [v1_detection_catalog.dart](lib/features/obje
 - **Đọc tiếp:** nói “Tiếp tục đọc”, chọn lại một chức năng hoặc chủ động chụp OCR. Thả micro/câu không hiểu không tự bật lại phản hồi.
 - **TalkBack:** kích hoạt một lần để bắt đầu, lần nữa để kết thúc. Menu thao tác của micro có hành động Dừng đọc riêng.
 
-Thanh Dừng đọc riêng dưới màn hình đã được bỏ theo phản hồi thử thiết bị. Camera giữ hình học viewport ổn định qua các chế độ, bảo toàn tỷ lệ preview; có thể có viền đen thay vì kéo méo hình. Bốn nút chức năng luôn có trong màn hình hỗ trợ; bố cục điều chỉnh theo kích thước cửa sổ.
+Thanh Dừng đọc riêng dưới màn hình đã được bỏ theo phản hồi thử thiết bị. Khung camera và micro giữ vị trí khi đổi chế độ. Preview phủ kín khung bằng cách giữ tỷ lệ ảnh và cắt phần rìa khi cần. Bốn nút chức năng luôn có trong màn hình hỗ trợ; bố cục điều chỉnh theo kích thước cửa sổ.
 
 ## Các lệnh nói
 
@@ -116,17 +122,19 @@ Lệnh được khớp theo danh sách đã định nghĩa, không phải trợ 
 | Mục đích | Lệnh và cách nói được hỗ trợ |
 | --- | --- |
 | Nhận diện đồ vật | “Nhận diện đồ vật”, “Nhận diện”, “Đồ vật”, “Xem phía trước” |
-| Tìm mục tiêu | “Tìm chai nước”, “Tìm ghế”, “Tìm cái ghế”… với tên vật được hỗ trợ |
-| Hỏi tên vật cần tìm | “Tìm đồ vật”, “Tìm vật” |
-| Chuyển sang OCR | “Đọc chữ”, “Đọc văn bản” |
+| Tìm mục tiêu | “Tìm [tên vật]”, ví dụ “Tìm ghế” hoặc “Tìm chìa khóa” |
+| Phân tích một ảnh qua Gemini | “Online”, “Phân tích online” trên bản có backend và đã đồng ý gửi ảnh |
+| Hỏi tên vật cần tìm | “Tìm”, “Tìm đồ vật”, “Tìm vật” |
+| Chuyển sang OCR | “Đọc”, “Đọc chữ”, “Đọc văn bản” |
 | Chụp OCR | “Chụp”, “Chụp ảnh”, “Chụp văn bản”, “Chụp và đọc văn bản”; chỉ thực hiện trong chế độ OCR |
-| Nhận diện tiền | “Nhận diện tiền”, “Đọc tiền”, “Đọc mệnh giá” |
-| Dừng tiếng đọc | “Dừng đọc”, “Ngừng đọc”, “Ngừng phát âm”, “Im lặng” |
-| Tiếp tục phản hồi | “Tiếp tục đọc”, “Đọc tiếp” |
-| Đọc lại | “Nghe lại”, “Nhắc lại”; phụ thuộc chế độ và hiệu lực kết quả |
+| Nhận diện tiền | “Tiền”, “Nhận diện tiền”, “Đọc tiền”, “Đọc mệnh giá” |
+| Dừng tiếng đọc | “Dừng”, “Dừng đọc”, “Ngừng đọc”, “Ngừng phát âm”, “Im lặng” |
+| Tiếp tục phản hồi | “Tiếp tục”, “Tiếp tục đọc”, “Đọc tiếp” |
+| Đọc lại | “Đọc lại”, “Nghe lại”, “Nhắc lại”; phụ thuộc chế độ và hiệu lực kết quả |
 | Hướng dẫn | “Hướng dẫn”, “Tôi có thể nói gì” |
 | Mở cài đặt | “Cài đặt”, “Cài đặt tốc độ đọc” |
-| Điều chỉnh tốc độ | “Đọc nhanh hơn”, “Đọc chậm hơn”, “Tốc độ mặc định”, “Tốc độ hiện tại” |
+| Điều chỉnh tốc độ | “Nhanh hơn”, “Chậm hơn”, “Đọc nhanh hơn”, “Đọc chậm hơn”, “Tốc độ mặc định”, “Tốc độ hiện tại” |
+| Đổi giao diện | “Sáng”, “Tối”, “Giao diện sáng”, “Giao diện tối”, “Đổi màu” hoặc “Đổi màu ứng dụng” để chuyển qua lại |
 | Trở về | “Quay lại”, “Về màn hình chính”; xử lý theo màn hình đang mở |
 
 “Quay lại” trong cài đặt đóng màn hình cài đặt; tại màn hình hỗ trợ trở về chế độ chờ. Kết quả đồ vật trực tiếp không được đọc lại như một quan sát mới: ứng dụng yêu cầu quét lại. Tiền có kiểm tra độ mới; OCR dùng tài liệu đã chụp. Xem [bộ phân tích lệnh](lib/shared/assistance_contracts/voice_command_contract.dart) và [task cải tiến](tasks/tasks-seemate-ux-improvements.md) để biết chi tiết.
@@ -193,13 +201,15 @@ seemate-ai/
 ├── android/app/src/                     # Native channel và source set theo model
 ├── assets/                              # Font và tài nguyên ứng dụng
 ├── test/                                # Domain, provider, widget, adapter/tooling
+├── server/                              # Proxy aiohttp, hạn mức PostgreSQL và test backend
+├── tool/online/                         # Công cụ probe Gemini với ảnh mẫu
 ├── tool/banknote/                       # Tải/audit model, runtime và build nội bộ
 ├── docs/                                # Kiến trúc, hướng dẫn, hồ sơ đánh giá
 ├── tasks/                               # PRD và backlog chức năng/cải tiến
 └── okf-memory/                          # Bộ nhớ quyết định và thay đổi dự án
 ```
 
-Hạ tầng starter như Dio, cache, hàng đợi HTTP offline, auth/session helpers, Widgetbook vẫn tồn tại. Chúng không đồng nghĩa app có đăng nhập, đồng bộ đám mây hay AI qua mạng. Route demo thành phố đã bị xóa.
+Hạ tầng starter như Dio, cache, hàng đợi HTTP offline, auth/session helpers, Widgetbook vẫn tồn tại. Bản demo online dùng transport riêng trong `lib/features/online_detection/` và proxy trong `server/`.
 
 ## Cài đặt môi trường
 
@@ -355,6 +365,7 @@ Xem [quy trình đánh giá](docs/evaluation-protocol.md) và [task cải tiến
 
 - Camera/micro cần quyền runtime; người dùng có thể dùng nút chạm khi STT không sẵn có.
 - Luồng AI cốt lõi xử lý tại thiết bị; không tự chuyển sang Gemini hoặc cloud STT.
+- Chỉ các yêu cầu phân tích hoặc tìm vật online do người dùng chủ động yêu cầu mới gửi một JPEG và tên mục tiêu nếu có. Proxy chuyển yêu cầu tới Gemini. PostgreSQL lưu thời điểm tính hạn mức.
 - Frame và âm thanh được xử lý trong bộ nhớ; không thiết kế lưu lịch sử ảnh, văn bản OCR hoặc bản ghi âm để đồng bộ.
 - Preferences lưu cục bộ gồm tốc độ, phản hồi giọng nói, khoảng hạn chế lặp và trạng thái hướng dẫn.
 - Bootstrap dùng analytics composite rỗng, không khởi tạo Firebase/PostHog telemetry. Sự tồn tại của package/hạ tầng mạng không có nghĩa đang gửi dữ liệu nhận diện.
@@ -368,7 +379,7 @@ Xem [quy trình đánh giá](docs/evaluation-protocol.md) và [task cải tiến
 - Nhận diện tiền chưa có bằng chứng nghiệm thu đầy đủ 9 mệnh giá/hai mặt và tập cảnh âm tính; không suy ra chất lượng từ test tensor hoặc xác nhận một lần nhận diện thành công.
 - TalkBack, cử chỉ, vùng chạm và tỷ lệ preview bản UX mới cần được thử lại trên thiết bị thật và với người dùng mục tiêu.
 - iOS/web/desktop có hạ tầng Flutter nhưng chưa là các bản sản phẩm có cùng khả năng Android.
-- Tài nguyên model cần chuẩn bị riêng; không có đăng nhập, đồng bộ đám mây hoặc nhận diện hybrid trong phạm vi hiện tại.
+- Model và runtime cần chuẩn bị riêng. Demo online giới hạn toàn dịch vụ ở 12 lượt/phút, 300 lượt/ngày và 3 yêu cầu đồng thời. Endpoint demo công khai và Render Free có thời gian khởi động lại khi rảnh.
 
 ## Tài liệu và phát triển tiếp
 
@@ -382,6 +393,7 @@ Xem [quy trình đánh giá](docs/evaluation-protocol.md) và [task cải tiến
 | [Kiến trúc](docs/system-architecture.md) | Thành phần, dependency và vòng đời |
 | [Codebase summary](docs/codebase-summary.md) | Snapshot triển khai; đối chiếu với source khi có khác biệt |
 | [Code standards](docs/code-standards.md) | Quy tắc code và khả năng tiếp cận |
+| [Demo online và HTTPS](docs/evaluation/online/render-free-deployment.md) | Cấu hình Render, build APK và nghiệm thu |
 | [Quick start](docs/quick-start-guide.md) | Hướng dẫn phát triển |
 | [Roadmap](docs/development-roadmap.md) | Trình tự phát triển và bằng chứng |
 | [Đóng góp](CONTRIBUTING.md) | Hướng dẫn đóng góp |

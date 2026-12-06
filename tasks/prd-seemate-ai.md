@@ -370,3 +370,9 @@ This is planned work on the existing app, not a rebuild or implementation eviden
 Device-feedback UX revision: the expanded microphone touch area replaces the
 separate Stop reading button; voice Stop/Resume remains. See the improvement
 backlog for stable preview geometry and current-frame banknote repeat behavior.
+
+## Yêu cầu phân tích đồ vật online — 06/12/2026
+
+Yêu cầu bổ sung đã thống nhất và task chi tiết nằm trong [kế hoạch online](tasks-online-object-detection.md). Giữ lệnh Nhận diện đồ vật cho local; thêm Phân tích online; Tìm [tên vật] tự định tuyến theo danh mục 16 lớp. Không thêm Phân tích offline, Phân tích lại hoặc Tìm bằng online. Ngoại lệ gửi ảnh chỉ có hiệu lực cho chức năng online do người dùng chủ động yêu cầu và cho phép; không bật gửi frame nền, OCR, tiền hoặc STT. LAN đã thử trên Android. Proxy HTTPS Oregon đã xử lý ảnh mẫu; nghiệm thu APK trên Wi-Fi khác và dữ liệu di động vẫn đang mở.
+
+ON01 chốt ngoại lệ cho build online có cấu hình riêng. Mỗi yêu cầu phân tích hoặc tìm vật do người dùng khởi tạo và đã đồng ý được gửi một JPEG mới cùng tên mục tiêu nếu có, qua backend tới Gemini. Online mặc định tắt và chỉ Wi-Fi mặc định bật. Không lưu ảnh, ghi log payload, dùng cache hoặc hàng đợi gửi lại. OCR, tiền, STT, frame nền và telemetry nằm ngoài ngoại lệ. [Hợp đồng ON01](tasks-online-object-detection.md#12-hợp-đồng-tích-hợp-on01).

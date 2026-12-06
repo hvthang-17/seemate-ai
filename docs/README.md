@@ -26,6 +26,9 @@ and the [open decisions register](../tasks/prd-seemate-ai.md#96-open-decisions-a
 
 ## Guides
 
+- [Kế hoạch phân tích đồ vật online](../tasks/tasks-online-object-detection.md): lệnh Phân tích online, tìm vật tự định tuyến, đã thử LAN và xác minh proxy HTTPS Oregon bằng ảnh mẫu.
+
+- [Deploy Render Free và build APK HTTPS](evaluation/online/render-free-deployment.md)
 - [Quick start](quick-start-guide.md)
 - [System architecture](system-architecture.md)
 - [Code standards](code-standards.md)

@@ -25,6 +25,8 @@ Each entry point selects `ConfigurationProfile.current` before calling
 Use the [Android evaluation build](evaluation/text_speech/n3-03-voice-commands.md)
 to bundle the Zipformer and EfficientDet models for device testing.
 
+For the integrated online demo, follow the [Render Free and HTTPS APK guide](evaluation/online/render-free-deployment.md). It covers the backend, separate HTTPS manifest and the build command.
+
 On the first Android launch, the usage guide can read itself with an installed
 offline Vietnamese voice. With accessibility navigation active, use the guide's
 Listen button to start speech. Closing the guide stores a local flag. Open

@@ -7,13 +7,14 @@ Requirements and planned technologies do not imply implementation or validation.
 
 ## Implementation status
 
-Snapshot: 2026-11-30. SeeMate AI has Android assistance integrations.
+Snapshot: 2026-12-06. SeeMate AI has Android assistance integrations.
 Full MVP acceptance has not been demonstrated.
 
 | Area | Current repository state | Evidence |
 | --- | --- | --- |
 | Assistance feature | Recognition, target search, OCR and spoken feedback | [Assistance screen](../lib/features/assistance/presentation/assistance_screen.dart) |
 | Presentation state | Riverpod 2 provider/notifier with replaceable adapters | [Assistance providers](../lib/features/assistance/presentation/assistance_providers.dart) |
+| Online object analysis | Dedicated HTTPS transport, explicit consent, Wi-Fi policy, aiohttp/Gemini proxy and PostgreSQL quota. Render Oregon passed a sample request; mobile HTTPS validation remains open | [ON10 evidence](evaluation/online/render-free-deployment.md) |
 | Localization | English and Vietnamese ARB resources | [English resources](../lib/shared/i18n/arb/app_en.arb) |
 | MVP assistance flows | Android camera, detection/search, frame-relative positions, OCR, speech and local preferences are wired | [Feature directory](../lib/features/), [Dependencies](../pubspec.yaml) |
 | Product validation | Offline recognition, Vietnamese voice resources, model performance, and target-user accessibility acceptance remain unverified | [PRD acceptance criteria](../tasks/prd-seemate-ai.md#3-user-stories) |
