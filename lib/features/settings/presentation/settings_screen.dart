@@ -7,6 +7,7 @@ import '../../assistance/presentation/assistance_providers.dart';
 import '../../assistance/presentation/first_use_guide.dart';
 import '../../assistance/presentation/voice_command_button.dart';
 import 'assistance_preferences_provider.dart';
+import 'online_settings_section.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -22,6 +23,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _isSaving = false;
   bool _suppressionDirty = false;
   bool _feedbackDirty = false;
+  bool _isSavingAppearance = false;
 
   @override
   void initState() {
@@ -118,6 +120,25 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     ).showSnackBar(SnackBar(content: Text(context.l10n.saveError)));
   }
 
+  Future<void> _setDarkAppearance(bool dark) async {
+    setState(() => _isSavingAppearance = true);
+    final saved = await ref
+        .read(assistancePreferencesProvider.notifier)
+        .patchPreferences(
+          (current) => current.copyWith(
+            appearance: dark
+                ? AssistanceAppearance.dark
+                : AssistanceAppearance.light,
+          ),
+        );
+    if (!mounted) return;
+    setState(() => _isSavingAppearance = false);
+    if (saved) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(context.l10n.saveError)));
+  }
+
   @override
   Widget build(BuildContext context) {
     final shared = ref.watch(assistancePreferencesProvider);
@@ -157,6 +178,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   label: Text(strings.usageGuideTitle),
                 ),
                 const SizedBox(height: 12),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(strings.settingsDarkAppearance),
+                  value:
+                      (shared.valueOrNull ?? _prefs).appearance ==
+                      AssistanceAppearance.dark,
+                  onChanged: _loadFailed || _isSavingAppearance
+                      ? null
+                      : _setDarkAppearance,
+                ),
                 if (_loadFailed)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 16),
@@ -262,6 +293,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     },
                   ),
                 ),
+                const OnlineSettingsSection(),
               ],
             ),
           ),

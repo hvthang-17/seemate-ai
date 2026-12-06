@@ -1,8 +1,13 @@
 import 'package:fpdart/fpdart.dart';
 
+enum AssistanceAppearance { light, dark }
+
 /// User preferences for assistance behavior, stored locally without requiring an account.
 class AssistancePreferences {
   const AssistancePreferences({
+    this.appearance = AssistanceAppearance.dark,
+    this.onlineEnabled = false,
+    this.onlineWifiOnly = true,
     this.speechRate = 1.0,
     this.spokenFeedbackEnabled = true,
     this.duplicateSuppressionInterval = const Duration(seconds: 2),
@@ -11,6 +16,9 @@ class AssistancePreferences {
     this.rightZoneBoundary = 0.66,
   });
 
+  final AssistanceAppearance appearance;
+  final bool onlineEnabled;
+  final bool onlineWifiOnly;
   final double speechRate;
   final bool spokenFeedbackEnabled;
   final Duration duplicateSuppressionInterval;
@@ -19,6 +27,9 @@ class AssistancePreferences {
   final double rightZoneBoundary;
 
   AssistancePreferences copyWith({
+    AssistanceAppearance? appearance,
+    bool? onlineEnabled,
+    bool? onlineWifiOnly,
     double? speechRate,
     bool? spokenFeedbackEnabled,
     Duration? duplicateSuppressionInterval,
@@ -27,8 +38,12 @@ class AssistancePreferences {
     double? rightZoneBoundary,
   }) {
     return AssistancePreferences(
+      appearance: appearance ?? this.appearance,
+      onlineEnabled: onlineEnabled ?? this.onlineEnabled,
+      onlineWifiOnly: onlineWifiOnly ?? this.onlineWifiOnly,
       speechRate: speechRate ?? this.speechRate,
-      spokenFeedbackEnabled: spokenFeedbackEnabled ?? this.spokenFeedbackEnabled,
+      spokenFeedbackEnabled:
+          spokenFeedbackEnabled ?? this.spokenFeedbackEnabled,
       duplicateSuppressionInterval:
           duplicateSuppressionInterval ?? this.duplicateSuppressionInterval,
       confidenceThreshold: confidenceThreshold ?? this.confidenceThreshold,

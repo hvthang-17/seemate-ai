@@ -11,6 +11,9 @@ void main() {
 
     final result = await repository.loadPreferences();
     final preferences = result.getRight().toNullable()!;
+    expect(preferences.appearance, AssistanceAppearance.dark);
+    expect(preferences.onlineEnabled, isFalse);
+    expect(preferences.onlineWifiOnly, isTrue);
     expect(preferences.speechRate, 1.0);
     expect(preferences.spokenFeedbackEnabled, isTrue);
     expect(
@@ -27,6 +30,9 @@ void main() {
         preferences: store,
       );
       const saved = AssistancePreferences(
+        appearance: AssistanceAppearance.light,
+        onlineEnabled: true,
+        onlineWifiOnly: false,
         speechRate: 1.5,
         spokenFeedbackEnabled: false,
         duplicateSuppressionInterval: Duration(seconds: 4),
@@ -40,6 +46,9 @@ void main() {
       final reopened = LocalAssistancePreferencesRepository(preferences: store);
       final result = await reopened.loadPreferences();
       final restored = result.getRight().toNullable()!;
+      expect(restored.appearance, AssistanceAppearance.light);
+      expect(restored.onlineEnabled, isTrue);
+      expect(restored.onlineWifiOnly, isFalse);
       expect(restored.speechRate, saved.speechRate);
       expect(restored.spokenFeedbackEnabled, saved.spokenFeedbackEnabled);
       expect(
@@ -49,6 +58,26 @@ void main() {
       expect(restored.confidenceThreshold, saved.confidenceThreshold);
       expect(restored.leftZoneBoundary, saved.leftZoneBoundary);
       expect(restored.rightZoneBoundary, saved.rightZoneBoundary);
+    },
+  );
+
+  test(
+    'records created before online settings default to no consent',
+    () async {
+      final store = _PreferencesStore();
+      store.records['seemate.assistance_preferences.v1'] =
+          '{"speechRate":1,"spokenFeedbackEnabled":true,'
+          '"suppressionMilliseconds":2000,"confidenceThreshold":0.5,'
+          '"leftZoneBoundary":0.33,"rightZoneBoundary":0.66}';
+      final loaded = await LocalAssistancePreferencesRepository(
+        preferences: store,
+      ).loadPreferences();
+      expect(loaded.getRight().toNullable()?.onlineEnabled, isFalse);
+      expect(
+        loaded.getRight().toNullable()?.appearance,
+        AssistanceAppearance.dark,
+      );
+      expect(loaded.getRight().toNullable()?.onlineWifiOnly, isTrue);
     },
   );
 

@@ -14,6 +14,8 @@ final assistancePreferencesProvider =
       AssistancePreferencesNotifier.new,
     );
 
+final onlinePolicySavingProvider = StateProvider<bool>((_) => false);
+
 class AssistancePreferencesNotifier
     extends AsyncNotifier<AssistancePreferences> {
   static const minimumRate = 0.5;
@@ -44,7 +46,19 @@ class AssistancePreferencesNotifier
             .savePreferences(next);
         if (saved.isLeft()) return false;
         state = AsyncData(next);
-        await applySpeechPreferences(ref.read(speechCoordinatorProvider), next);
+        if (current.speechRate != next.speechRate ||
+            current.spokenFeedbackEnabled != next.spokenFeedbackEnabled ||
+            current.duplicateSuppressionInterval !=
+                next.duplicateSuppressionInterval) {
+          try {
+            await applySpeechPreferences(
+              ref.read(speechCoordinatorProvider),
+              next,
+            );
+          } on Exception {
+            // Persistence succeeded. A TTS failure does not roll back settings.
+          }
+        }
         return true;
       } on Object catch (_) {
         return false;
@@ -52,6 +66,20 @@ class AssistancePreferencesNotifier
     });
     _pending = operation.then((_) {});
     return operation;
+  }
+
+  Future<bool> saveOnlinePolicy({bool? enabled, bool? wifiOnly}) async {
+    final saving = ref.read(onlinePolicySavingProvider.notifier);
+    if (saving.state) return false;
+    saving.state = true;
+    try {
+      return await patchPreferences(
+        (current) =>
+            current.copyWith(onlineEnabled: enabled, onlineWifiOnly: wifiOnly),
+      );
+    } finally {
+      saving.state = false;
+    }
   }
 
   Future<bool> setSpeechRate(double rate) => patchPreferences(

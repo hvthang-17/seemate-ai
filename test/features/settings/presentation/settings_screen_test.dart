@@ -72,6 +72,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Cài đặt'), findsOneWidget);
+    final appearance = find.widgetWithText(SwitchListTile, 'Giao diện tối');
+    expect(tester.widget<SwitchListTile>(appearance).value, isTrue);
+    await tester.tap(appearance);
+    await tester.pumpAndSettle();
+    expect(fakeRepo.current.appearance, AssistanceAppearance.light);
+    expect(tester.widget<SwitchListTile>(appearance).value, isFalse);
     expect(find.textContaining('Tốc độ đọc giọng nói: 1.0x'), findsOneWidget);
     expect(
       find.textContaining('Khoảng thời gian chống lặp thông báo (giây): 2s'),

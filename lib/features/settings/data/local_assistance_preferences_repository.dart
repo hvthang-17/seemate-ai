@@ -70,6 +70,11 @@ final class LocalAssistancePreferencesRepository
       throw const FormatException('Invalid preferences record');
     }
     final stored = AssistancePreferences(
+      appearance: data['appearance'] == AssistanceAppearance.light.name
+          ? AssistanceAppearance.light
+          : AssistanceAppearance.dark,
+      onlineEnabled: data['onlineEnabled'] == true,
+      onlineWifiOnly: data['onlineWifiOnly'] != false,
       speechRate: (data['speechRate'] as num).toDouble(),
       spokenFeedbackEnabled: data['spokenFeedbackEnabled'] as bool,
       duplicateSuppressionInterval: Duration(
@@ -93,20 +98,21 @@ final class LocalAssistancePreferencesRepository
       return const Left(PreferencesSaveFailure('Invalid preferences values'));
     }
     try {
-      await _store
-          .setString(
-            _recordKey,
-            jsonEncode({
-              'speechRate': preferences.speechRate,
-              'spokenFeedbackEnabled': preferences.spokenFeedbackEnabled,
-              'suppressionMilliseconds':
-                  preferences.duplicateSuppressionInterval.inMilliseconds,
-              'confidenceThreshold': preferences.confidenceThreshold,
-              'leftZoneBoundary': preferences.leftZoneBoundary,
-              'rightZoneBoundary': preferences.rightZoneBoundary,
-            }),
-          )
-          .timeout(_storageTimeout);
+      await _store.setString(
+        _recordKey,
+        jsonEncode({
+          'appearance': preferences.appearance.name,
+          'onlineEnabled': preferences.onlineEnabled,
+          'onlineWifiOnly': preferences.onlineWifiOnly,
+          'speechRate': preferences.speechRate,
+          'spokenFeedbackEnabled': preferences.spokenFeedbackEnabled,
+          'suppressionMilliseconds':
+              preferences.duplicateSuppressionInterval.inMilliseconds,
+          'confidenceThreshold': preferences.confidenceThreshold,
+          'leftZoneBoundary': preferences.leftZoneBoundary,
+          'rightZoneBoundary': preferences.rightZoneBoundary,
+        }),
+      );
       return const Right(null);
     } on StateError {
       return const Left(PreferencesSaveFailure('Preferences unavailable'));
