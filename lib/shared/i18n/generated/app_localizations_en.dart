@@ -52,10 +52,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String get modeRead => 'Read text';
 
   @override
+  String cameraModeTitle(String mode) {
+    return 'Mode: $mode';
+  }
+
+  @override
+  String cameraFindingTarget(String target) {
+    return 'Looking for $target...';
+  }
+
+  @override
+  String cameraObjectPosition(String position) {
+    return 'Position: $position';
+  }
+
+  @override
+  String get cameraTextReady => 'Point the camera at text and capture it.';
+
+  @override
+  String get cameraReadingText => 'Reading text in the image.';
+
+  @override
+  String get cameraReadingPaused => 'Reading stopped';
+
+  @override
   String get modeStop => 'Stop reading';
 
   @override
   String get settingsTitle => 'Settings';
+
+  @override
+  String get settingsDarkAppearance => 'Dark appearance';
 
   @override
   String get selectTargetTitle => 'Select object to find';
@@ -86,6 +113,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voiceCancel => 'Listening. Tap to cancel';
+
+  @override
+  String get onlineDetectionUnavailable =>
+      'Online object analysis is unavailable in this build.';
 
   @override
   String get voiceOfflineUnavailable =>
@@ -131,6 +162,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get detectionWaiting => 'Waiting for the first detection result.';
+
+  @override
+  String detectedScene(int count, String objects) {
+    return 'There are $count objects. $objects.';
+  }
 
   @override
   String detectionBounds(String label, String coordinates) {
@@ -302,7 +338,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voiceHelpCommands =>
-      'Say recognize objects, find a chair, read text, recognize money, stop reading or speech rate settings.';
+      'Say Vietnamese commands: Nhận diện to recognize objects, Tìm followed by the object name to find it, Đọc then Chụp to read text, or Tiền to recognize money. You can also say Dừng, Tiếp tục, Đọc lại, Nhanh hơn, Chậm hơn, Sáng, Tối, or Đổi màu.';
+
+  @override
+  String get voiceHelpOnline =>
+      'Say Online to analyze one image over the network.';
+
+  @override
+  String get voiceLightAppearanceApplied => 'Switched to light appearance.';
+
+  @override
+  String get voiceDarkAppearanceApplied => 'Switched to dark appearance.';
 
   @override
   String get speechSlower => 'Slower';
@@ -332,4 +378,103 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get voicePauseHint =>
       'Touch the camera area to pause; hold to speak. A Stop reading action is available in TalkBack.';
+
+  @override
+  String get onlineSettingsTitle => 'Allow online analysis';
+
+  @override
+  String get onlineSettingsSummary =>
+      'Sends an image when you request online analysis or search.';
+
+  @override
+  String get onlineConsentTitle => 'Allow image uploads?';
+
+  @override
+  String get onlineConsentBody =>
+      'Each online request sends one camera image to the SeeMate server and then Google Gemini. Search requests also send the object name. You can turn off uploads in Settings.';
+
+  @override
+  String get onlineConsentCancel => 'Cancel';
+
+  @override
+  String get onlineConsentAllow => 'Allow';
+
+  @override
+  String get onlineWifiOnly => 'Upload on Wi-Fi only';
+
+  @override
+  String get onlineAction => 'Analyze online';
+
+  @override
+  String get onlineContinue => 'Continue reading';
+
+  @override
+  String get onlineEnterTarget => 'Enter an object to find';
+
+  @override
+  String get onlineTargetLabel => 'Object name';
+
+  @override
+  String get onlineRequestAgain => 'Request again to check a new image.';
+
+  @override
+  String get onlineReturnToCamera =>
+      'Return to the camera screen to use this command.';
+
+  @override
+  String get onlineInvalidTarget => 'The search target is invalid.';
+
+  @override
+  String get onlineImageError => 'Could not prepare an image for analysis.';
+
+  @override
+  String get onlineWifiNoInternet =>
+      'Wi-Fi has no validated internet connection.';
+
+  @override
+  String get onlineNetworkError =>
+      'A suitable network connection is unavailable.';
+
+  @override
+  String get onlineServerError => 'Could not reach the SeeMate server.';
+
+  @override
+  String get onlineTimeout => 'Online analysis timed out.';
+
+  @override
+  String get onlineLimit =>
+      'The service is busy or its quota is exhausted. Try again later.';
+
+  @override
+  String get onlineServiceError =>
+      'The online analysis service returned an error.';
+
+  @override
+  String get onlineCancelled => 'Online analysis stopped.';
+
+  @override
+  String get onlineUncertain => 'Could not identify the object in this image.';
+
+  @override
+  String get onlineWorking => 'Analyzing the image online.';
+
+  @override
+  String onlineObjectLeft(String name) {
+    return '$name on the left';
+  }
+
+  @override
+  String onlineObjectCenter(String name) {
+    return '$name in the center';
+  }
+
+  @override
+  String onlineObjectRight(String name) {
+    return '$name on the right';
+  }
+
+  @override
+  String onlineResult(String name) {
+    return 'In the captured image: $name.';
+  }
 }

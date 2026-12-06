@@ -182,6 +182,42 @@ abstract class AppLocalizations {
   /// **'Read text'**
   String get modeRead;
 
+  /// No description provided for @cameraModeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mode: {mode}'**
+  String cameraModeTitle(String mode);
+
+  /// No description provided for @cameraFindingTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for {target}...'**
+  String cameraFindingTarget(String target);
+
+  /// No description provided for @cameraObjectPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Position: {position}'**
+  String cameraObjectPosition(String position);
+
+  /// No description provided for @cameraTextReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Point the camera at text and capture it.'**
+  String get cameraTextReady;
+
+  /// No description provided for @cameraReadingText.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading text in the image.'**
+  String get cameraReadingText;
+
+  /// No description provided for @cameraReadingPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading stopped'**
+  String get cameraReadingPaused;
+
   /// No description provided for @modeStop.
   ///
   /// In en, this message translates to:
@@ -193,6 +229,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Settings'**
   String get settingsTitle;
+
+  /// No description provided for @settingsDarkAppearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark appearance'**
+  String get settingsDarkAppearance;
 
   /// No description provided for @selectTargetTitle.
   ///
@@ -247,6 +289,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Listening. Tap to cancel'**
   String get voiceCancel;
+
+  /// No description provided for @onlineDetectionUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Online object analysis is unavailable in this build.'**
+  String get onlineDetectionUnavailable;
 
   /// No description provided for @voiceOfflineUnavailable.
   ///
@@ -319,6 +367,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Waiting for the first detection result.'**
   String get detectionWaiting;
+
+  /// No description provided for @detectedScene.
+  ///
+  /// In en, this message translates to:
+  /// **'There are {count} objects. {objects}.'**
+  String detectedScene(int count, String objects);
 
   /// No description provided for @detectionBounds.
   ///
@@ -617,8 +671,26 @@ abstract class AppLocalizations {
   /// No description provided for @voiceHelpCommands.
   ///
   /// In en, this message translates to:
-  /// **'Say recognize objects, find a chair, read text, recognize money, stop reading or speech rate settings.'**
+  /// **'Say Vietnamese commands: Nhận diện to recognize objects, Tìm followed by the object name to find it, Đọc then Chụp to read text, or Tiền to recognize money. You can also say Dừng, Tiếp tục, Đọc lại, Nhanh hơn, Chậm hơn, Sáng, Tối, or Đổi màu.'**
   String get voiceHelpCommands;
+
+  /// No description provided for @voiceHelpOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Say Online to analyze one image over the network.'**
+  String get voiceHelpOnline;
+
+  /// No description provided for @voiceLightAppearanceApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched to light appearance.'**
+  String get voiceLightAppearanceApplied;
+
+  /// No description provided for @voiceDarkAppearanceApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched to dark appearance.'**
+  String get voiceDarkAppearanceApplied;
 
   /// No description provided for @speechSlower.
   ///
@@ -673,6 +745,174 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Touch the camera area to pause; hold to speak. A Stop reading action is available in TalkBack.'**
   String get voicePauseHint;
+
+  /// No description provided for @onlineSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow online analysis'**
+  String get onlineSettingsTitle;
+
+  /// No description provided for @onlineSettingsSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Sends an image when you request online analysis or search.'**
+  String get onlineSettingsSummary;
+
+  /// No description provided for @onlineConsentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow image uploads?'**
+  String get onlineConsentTitle;
+
+  /// No description provided for @onlineConsentBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Each online request sends one camera image to the SeeMate server and then Google Gemini. Search requests also send the object name. You can turn off uploads in Settings.'**
+  String get onlineConsentBody;
+
+  /// No description provided for @onlineConsentCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get onlineConsentCancel;
+
+  /// No description provided for @onlineConsentAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get onlineConsentAllow;
+
+  /// No description provided for @onlineWifiOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload on Wi-Fi only'**
+  String get onlineWifiOnly;
+
+  /// No description provided for @onlineAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Analyze online'**
+  String get onlineAction;
+
+  /// No description provided for @onlineContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue reading'**
+  String get onlineContinue;
+
+  /// No description provided for @onlineEnterTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an object to find'**
+  String get onlineEnterTarget;
+
+  /// No description provided for @onlineTargetLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Object name'**
+  String get onlineTargetLabel;
+
+  /// No description provided for @onlineRequestAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Request again to check a new image.'**
+  String get onlineRequestAgain;
+
+  /// No description provided for @onlineReturnToCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Return to the camera screen to use this command.'**
+  String get onlineReturnToCamera;
+
+  /// No description provided for @onlineInvalidTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'The search target is invalid.'**
+  String get onlineInvalidTarget;
+
+  /// No description provided for @onlineImageError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not prepare an image for analysis.'**
+  String get onlineImageError;
+
+  /// No description provided for @onlineWifiNoInternet.
+  ///
+  /// In en, this message translates to:
+  /// **'Wi-Fi has no validated internet connection.'**
+  String get onlineWifiNoInternet;
+
+  /// No description provided for @onlineNetworkError.
+  ///
+  /// In en, this message translates to:
+  /// **'A suitable network connection is unavailable.'**
+  String get onlineNetworkError;
+
+  /// No description provided for @onlineServerError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach the SeeMate server.'**
+  String get onlineServerError;
+
+  /// No description provided for @onlineTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'Online analysis timed out.'**
+  String get onlineTimeout;
+
+  /// No description provided for @onlineLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'The service is busy or its quota is exhausted. Try again later.'**
+  String get onlineLimit;
+
+  /// No description provided for @onlineServiceError.
+  ///
+  /// In en, this message translates to:
+  /// **'The online analysis service returned an error.'**
+  String get onlineServiceError;
+
+  /// No description provided for @onlineCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Online analysis stopped.'**
+  String get onlineCancelled;
+
+  /// No description provided for @onlineUncertain.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not identify the object in this image.'**
+  String get onlineUncertain;
+
+  /// No description provided for @onlineWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Analyzing the image online.'**
+  String get onlineWorking;
+
+  /// No description provided for @onlineObjectLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} on the left'**
+  String onlineObjectLeft(String name);
+
+  /// No description provided for @onlineObjectCenter.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} in the center'**
+  String onlineObjectCenter(String name);
+
+  /// No description provided for @onlineObjectRight.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} on the right'**
+  String onlineObjectRight(String name);
+
+  /// No description provided for @onlineResult.
+  ///
+  /// In en, this message translates to:
+  /// **'In the captured image: {name}.'**
+  String onlineResult(String name);
 }
 
 class _AppLocalizationsDelegate

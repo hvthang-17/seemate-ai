@@ -52,10 +52,37 @@ class AppLocalizationsVi extends AppLocalizations {
   String get modeRead => 'Đọc văn bản';
 
   @override
+  String cameraModeTitle(String mode) {
+    return 'Chế độ: $mode';
+  }
+
+  @override
+  String cameraFindingTarget(String target) {
+    return 'Đang tìm $target...';
+  }
+
+  @override
+  String cameraObjectPosition(String position) {
+    return 'Vị trí: $position';
+  }
+
+  @override
+  String get cameraTextReady => 'Hướng camera vào văn bản rồi chụp.';
+
+  @override
+  String get cameraReadingText => 'Đang đọc văn bản trong ảnh.';
+
+  @override
+  String get cameraReadingPaused => 'Đã dừng đọc';
+
+  @override
   String get modeStop => 'Dừng đọc';
 
   @override
   String get settingsTitle => 'Cài đặt';
+
+  @override
+  String get settingsDarkAppearance => 'Giao diện tối';
 
   @override
   String get selectTargetTitle => 'Chọn đồ vật muốn tìm';
@@ -85,6 +112,10 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get voiceCancel => 'Đang nghe. Chạm để hủy';
+
+  @override
+  String get onlineDetectionUnavailable =>
+      'Bản này chưa hỗ trợ phân tích đồ vật online.';
 
   @override
   String get voiceOfflineUnavailable =>
@@ -130,6 +161,11 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get detectionWaiting => 'Đang chờ kết quả nhận diện đầu tiên.';
+
+  @override
+  String detectedScene(int count, String objects) {
+    return 'Có $count đồ vật. $objects.';
+  }
 
   @override
   String detectionBounds(String label, String coordinates) {
@@ -296,7 +332,16 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get voiceHelpCommands =>
-      'Bạn có thể nói: Nhận diện đồ vật, Tìm ghế, Đọc chữ, Nhận diện tiền, Dừng đọc hoặc Cài đặt tốc độ đọc.';
+      'Nói Nhận diện để quét đồ vật, Tìm rồi nói tên vật, Đọc rồi Chụp để đọc văn bản, hoặc Tiền để nghe mệnh giá. Bạn cũng có thể nói Dừng, Tiếp tục, Đọc lại, Nhanh hơn, Chậm hơn, Sáng, Tối hoặc Đổi màu.';
+
+  @override
+  String get voiceHelpOnline => 'Nói Online để phân tích một ảnh qua mạng.';
+
+  @override
+  String get voiceLightAppearanceApplied => 'Đã chuyển sang giao diện sáng.';
+
+  @override
+  String get voiceDarkAppearanceApplied => 'Đã chuyển sang giao diện tối.';
 
   @override
   String get speechSlower => 'Chậm hơn';
@@ -327,4 +372,101 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get voicePauseHint =>
       'Chạm vùng camera để dừng đọc, giữ để nói lệnh. Có thao tác Dừng đọc trong menu TalkBack.';
+
+  @override
+  String get onlineSettingsTitle => 'Cho phép phân tích online';
+
+  @override
+  String get onlineSettingsSummary =>
+      'Chỉ gửi ảnh khi bạn yêu cầu phân tích hoặc tìm vật online.';
+
+  @override
+  String get onlineConsentTitle => 'Cho phép gửi ảnh?';
+
+  @override
+  String get onlineConsentBody =>
+      'Mỗi yêu cầu online gửi một ảnh camera đến máy chủ SeeMate, rồi đến Google Gemini. Khi tìm vật, tên vật bạn yêu cầu cũng được gửi. Bạn có thể tắt quyền gửi ảnh trong Cài đặt.';
+
+  @override
+  String get onlineConsentCancel => 'Hủy';
+
+  @override
+  String get onlineConsentAllow => 'Đồng ý';
+
+  @override
+  String get onlineWifiOnly => 'Chỉ gửi qua Wi-Fi';
+
+  @override
+  String get onlineAction => 'Phân tích online';
+
+  @override
+  String get onlineContinue => 'Tiếp tục đọc';
+
+  @override
+  String get onlineEnterTarget => 'Nhập tên vật cần tìm';
+
+  @override
+  String get onlineTargetLabel => 'Tên đồ vật';
+
+  @override
+  String get onlineRequestAgain => 'Hãy yêu cầu lại để kiểm tra ảnh mới.';
+
+  @override
+  String get onlineReturnToCamera =>
+      'Hãy quay lại màn hình camera để dùng lệnh này.';
+
+  @override
+  String get onlineInvalidTarget => 'Tên vật cần tìm không hợp lệ.';
+
+  @override
+  String get onlineImageError => 'Không lấy được ảnh để phân tích.';
+
+  @override
+  String get onlineWifiNoInternet =>
+      'Wi-Fi chưa có kết nối Internet được xác nhận.';
+
+  @override
+  String get onlineNetworkError => 'Chưa có kết nối mạng phù hợp.';
+
+  @override
+  String get onlineServerError => 'Không kết nối được máy chủ SeeMate.';
+
+  @override
+  String get onlineTimeout => 'Quá thời gian chờ phân tích online.';
+
+  @override
+  String get onlineLimit =>
+      'Dịch vụ đang bận hoặc đã hết hạn mức. Hãy thử lại sau.';
+
+  @override
+  String get onlineServiceError => 'Dịch vụ phân tích online đang gặp lỗi.';
+
+  @override
+  String get onlineCancelled => 'Đã dừng phân tích online.';
+
+  @override
+  String get onlineUncertain => 'Chưa xác định được vật trong ảnh này.';
+
+  @override
+  String get onlineWorking => 'Đang phân tích ảnh qua mạng.';
+
+  @override
+  String onlineObjectLeft(String name) {
+    return '$name ở bên trái';
+  }
+
+  @override
+  String onlineObjectCenter(String name) {
+    return '$name ở giữa';
+  }
+
+  @override
+  String onlineObjectRight(String name) {
+    return '$name ở bên phải';
+  }
+
+  @override
+  String onlineResult(String name) {
+    return 'Trong ảnh vừa chụp: $name.';
+  }
 }

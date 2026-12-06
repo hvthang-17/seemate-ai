@@ -14,8 +14,18 @@
     "modeRecognize": "Object recognition",
     "modeFind": "Find an object",
     "modeRead": "Read text",
+    "cameraModeTitle": "Mode: {mode}",
+    "@cameraModeTitle": {"placeholders": {"mode": {"type": "String"}}},
+    "cameraFindingTarget": "Looking for {target}...",
+    "@cameraFindingTarget": {"placeholders": {"target": {"type": "String"}}},
+    "cameraObjectPosition": "Position: {position}",
+    "@cameraObjectPosition": {"placeholders": {"position": {"type": "String"}}},
+    "cameraTextReady": "Point the camera at text and capture it.",
+    "cameraReadingText": "Reading text in the image.",
+    "cameraReadingPaused": "Reading stopped",
     "modeStop": "Stop reading",
     "settingsTitle": "Settings",
+    "settingsDarkAppearance": "Dark appearance",
     "selectTargetTitle": "Select object to find",
     "cameraPermissionPrompt": "SeeMate AI needs camera permission to recognize objects and read text.",
     "cameraPermissionDeniedPermanent": "Camera permission is permanently denied. Please grant permission in device Settings.",
@@ -25,6 +35,7 @@
     "voiceListen": "Speak a command",
     "voicePreparing": "Preparing microphone. Wait for vibration before speaking",
     "voiceCancel": "Listening. Tap to cancel",
+    "onlineDetectionUnavailable": "Online object analysis is unavailable in this build.",
     "voiceOfflineUnavailable": "Offline Vietnamese command recognition is unavailable in this build.",
     "voiceMicrophoneDenied": "Microphone permission is required for voice commands. You can enable it in Android settings.",
     "voiceNotUnderstood": "Command not understood. Try again.",
@@ -37,6 +48,13 @@
     "detectionInitializationFailed": "The object detector could not start. Restart the app to try again.",
     "detectionFailed": "Object detection is temporarily unavailable. Try pointing the camera again.",
     "detectionWaiting": "Waiting for the first detection result.",
+    "detectedScene": "There are {count} objects. {objects}.",
+    "@detectedScene": {
+        "placeholders": {
+            "count": {"type": "int"},
+            "objects": {"type": "String"}
+        }
+    },
     "detectionBounds": "Model label: {label}. Frame box (left, top, right, bottom): {coordinates}",
     "@detectionBounds": {
         "placeholders": {
@@ -92,7 +110,10 @@
     "voiceFinish": "Finish voice command",
     "voiceProcessing": "Processing command",
     "voiceAskTarget": "What would you like to find? Hold the microphone and say its name.",
-    "voiceHelpCommands": "Say recognize objects, find a chair, read text, recognize money, stop reading or speech rate settings.",
+    "voiceHelpCommands": "Say Vietnamese commands: Nhận diện to recognize objects, Tìm followed by the object name to find it, Đọc then Chụp to read text, or Tiền to recognize money. You can also say Dừng, Tiếp tục, Đọc lại, Nhanh hơn, Chậm hơn, Sáng, Tối, or Đổi màu.",
+    "voiceHelpOnline": "Say Online to analyze one image over the network.",
+    "voiceLightAppearanceApplied": "Switched to light appearance.",
+    "voiceDarkAppearanceApplied": "Switched to dark appearance.",
     "speechSlower": "Slower",
     "speechFaster": "Faster",
     "speechRateDefault": "Default",
@@ -101,5 +122,61 @@
     "speechRateSample": "Speech rate updated",
     "speechRateIntro": "Say read faster, read slower or default rate.",
     "voiceNoFreshResult": "No current result. Scan again or capture the text again.",
-    "voicePauseHint": "Touch the camera area to pause; hold to speak. A Stop reading action is available in TalkBack."
+    "voicePauseHint": "Touch the camera area to pause; hold to speak. A Stop reading action is available in TalkBack.",
+    "onlineSettingsTitle": "Allow online analysis",
+    "onlineSettingsSummary": "Sends an image when you request online analysis or search.",
+    "onlineConsentTitle": "Allow image uploads?",
+    "onlineConsentBody": "Each online request sends one camera image to the SeeMate server and then Google Gemini. Search requests also send the object name. You can turn off uploads in Settings.",
+    "onlineConsentCancel": "Cancel",
+    "onlineConsentAllow": "Allow",
+    "onlineWifiOnly": "Upload on Wi-Fi only",
+    "onlineAction": "Analyze online",
+    "onlineContinue": "Continue reading",
+    "onlineEnterTarget": "Enter an object to find",
+    "onlineTargetLabel": "Object name",
+    "onlineRequestAgain": "Request again to check a new image.",
+    "onlineReturnToCamera": "Return to the camera screen to use this command.",
+    "onlineInvalidTarget": "The search target is invalid.",
+    "onlineImageError": "Could not prepare an image for analysis.",
+    "onlineWifiNoInternet": "Wi-Fi has no validated internet connection.",
+    "onlineNetworkError": "A suitable network connection is unavailable.",
+    "onlineServerError": "Could not reach the SeeMate server.",
+    "onlineTimeout": "Online analysis timed out.",
+    "onlineLimit": "The service is busy or its quota is exhausted. Try again later.",
+    "onlineServiceError": "The online analysis service returned an error.",
+    "onlineCancelled": "Online analysis stopped.",
+    "onlineUncertain": "Could not identify the object in this image.",
+    "onlineWorking": "Analyzing the image online.",
+    "onlineObjectLeft": "{name} on the left",
+    "@onlineObjectLeft": {
+        "placeholders": {
+            "name": {
+                "type": "String"
+            }
+        }
+    },
+    "onlineObjectCenter": "{name} in the center",
+    "@onlineObjectCenter": {
+        "placeholders": {
+            "name": {
+                "type": "String"
+            }
+        }
+    },
+    "onlineObjectRight": "{name} on the right",
+    "@onlineObjectRight": {
+        "placeholders": {
+            "name": {
+                "type": "String"
+            }
+        }
+    },
+    "onlineResult": "In the captured image: {name}.",
+    "@onlineResult": {
+        "placeholders": {
+            "name": {
+                "type": "String"
+            }
+        }
+    }
 }
