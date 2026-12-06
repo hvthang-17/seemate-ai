@@ -10,6 +10,66 @@ import 'package:flutter_agentic_starter/shared/assistance_contracts/assistance_c
 import 'package:flutter_agentic_starter/shared/i18n/generated/app_localizations.dart';
 
 void main() {
+  test(
+    'reads every stable object from left to right and resumes with a fresh frame',
+    () async {
+      DetectedObject bottleAt(double left, HorizontalZone zone) =>
+          DetectedObject(
+            key: ObjectKey.bottle,
+            label: 'Bottle',
+            confidence: 0.9,
+            boundingBox: BoundingBox(
+              left: left,
+              top: 0.1,
+              width: 0.1,
+              height: 0.2,
+            ),
+            zone: zone,
+          );
+      final left = bottleAt(0.1, HorizontalZone.left);
+      final right = bottleAt(0.8, HorizontalZone.right);
+      final center = bottleAt(0.4, HorizontalZone.center);
+      final detector = FakeObjectDetector(cannedDetections: [right, left]);
+      final coordinator = FakeSpeechCoordinator();
+      final container = ProviderContainer(
+        overrides: [
+          objectDetectorProvider.overrideWithValue(detector),
+          speechCoordinatorProvider.overrideWithValue(coordinator),
+        ],
+      );
+      addTearDown(container.dispose);
+      addTearDown(coordinator.dispose);
+      final notifier = container.read(assistanceNotifierProvider.notifier);
+      notifier.selectMode(AssistanceMode.objectRecognition);
+      await notifier.processFrame(createFakeCameraFrame());
+      expect(coordinator.spokenUtterances, [
+        'Có 2 đồ vật. chai nước bên trái. chai nước bên phải.',
+      ]);
+
+      detector.cannedDetections = [left, right];
+      await notifier.processFrame(createFakeCameraFrame());
+      expect(coordinator.spokenUtterances, hasLength(1));
+
+      detector.cannedDetections = [center, left];
+      await notifier.processFrame(createFakeCameraFrame());
+      expect(
+        coordinator.spokenUtterances.last,
+        'Có 2 đồ vật. chai nước bên trái. chai nước ở giữa.',
+      );
+
+      await notifier.pauseForMicrophone();
+      await notifier.processFrame(createFakeCameraFrame());
+      await notifier.resumeReading();
+      expect(coordinator.spokenUtterances, hasLength(2));
+      await notifier.processFrame(createFakeCameraFrame());
+      expect(coordinator.spokenUtterances, hasLength(3));
+
+      notifier.setTargetObject(ObjectKey.bottle);
+      await notifier.processFrame(createFakeCameraFrame());
+      expect(coordinator.spokenUtterances.last, 'chai nước ở giữa');
+    },
+  );
+
   testWidgets('stopping invalidates an OCR request before it can speak', (
     tester,
   ) async {
@@ -196,7 +256,12 @@ void main() {
     expect(find.text('Chọn đồ vật muốn tìm'), findsOneWidget);
     expect(find.text('chai nước'), findsOneWidget);
     expect(find.text('điện thoại'), findsOneWidget);
-    final list = tester.widget<ListView>(find.byType(ListView));
+    final list = tester.widget<ListView>(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.byType(ListView),
+      ),
+    );
     expect(list.childrenDelegate.estimatedChildCount, 16);
     expect(find.text('ví tiền'), findsNothing);
     expect(find.text('chìa khóa'), findsNothing);

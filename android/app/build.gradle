@@ -12,6 +12,44 @@ if (banknoteIntegratedTest != null && !(banknoteIntegratedTest in ["true", "fals
     throw new GradleException("seemateBanknoteIntegratedTest must be true or false")
 }
 def integratedBanknoteEvaluation = banknoteIntegratedTest == "true"
+def lanHost = providers.gradleProperty("seemateLanHost").orNull
+def httpsEndpoint = providers.gradleProperty("seemateHttpsEndpoint").orNull
+if (httpsEndpoint != null) {
+    if (!integratedBanknoteEvaluation || lanHost != null) {
+        throw new GradleException("HTTPS demo requires an integrated build without LAN settings")
+    }
+    def endpoint
+    try {
+        endpoint = new URI(httpsEndpoint)
+    } catch (URISyntaxException ignored) {
+        throw new GradleException("Expected an HTTPS /v1/detect endpoint")
+    }
+    if (endpoint.scheme != "https" || endpoint.host == null ||
+        endpoint.rawPath != "/v1/detect" || endpoint.rawUserInfo != null ||
+        endpoint.rawQuery != null || endpoint.rawFragment != null) {
+        throw new GradleException("Expected an HTTPS /v1/detect endpoint")
+    }
+}
+def lanResources = layout.buildDirectory.dir("generated/seemateLan/res").get().asFile
+if (lanHost != null) {
+    def octets = lanHost ==~ /[0-9]{1,3}(\.[0-9]{1,3}){3}/ ?
+        lanHost.split(/\./).collect { it.toInteger() } : []
+    if (!integratedBanknoteEvaluation || octets.size() != 4 ||
+        octets.any { it > 255 } ||
+        !(octets[0] == 10 || (octets[0] == 192 && octets[1] == 168) ||
+          (octets[0] == 172 && octets[1] in 16..31))) {
+        throw new GradleException("LAN test requires an integrated build and a private IPv4 address")
+    }
+    def config = new File(lanResources, "xml/seemate_lan_network.xml")
+    config.parentFile.mkdirs()
+    config.text = """<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">${lanHost}</domain>
+    </domain-config>
+</network-security-config>
+"""
+}
 if (integratedBanknoteEvaluation && (banknoteModelDir == null || sharedOrtAar == null ||
     !providers.gradleProperty("seemateModelDir").isPresent() ||
     !providers.gradleProperty("seemateZipformerModelDir").isPresent())) {
@@ -82,10 +120,12 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-        manifestPlaceholders["seemateAppLabel"] = integratedBanknoteEvaluation ?
-            "SeeMate AI — Test" : "@string/seemate_app_name"
+        manifestPlaceholders["seemateAppLabel"] = lanHost != null ? "SeeMate AI LAN" :
+            httpsEndpoint != null ? "SeeMate AI HTTPS" :
+            integratedBanknoteEvaluation ? "SeeMate AI — Test" : "@string/seemate_app_name"
         if (banknoteModelDir != null) {
-            applicationIdSuffix integratedBanknoteEvaluation ? ".banknoteinternal" : ".banknotespike"
+            applicationIdSuffix (lanHost != null ? ".laninternal" : httpsEndpoint != null ?
+                ".httpsinternal" : integratedBanknoteEvaluation ? ".banknoteinternal" : ".banknotespike")
             testInstrumentationRunner "dev.example.flutteragenticstarter.BanknoteSmokeInstrumentation"
         }
     }
@@ -112,7 +152,14 @@ android {
         main.java.srcDir(localModelDir == null ? "src/noDetection/kotlin" : "src/localDetection/kotlin")
         main.java.srcDir(localZipformerModelDir == null ? "src/noVoiceCommands/kotlin" : "src/localZipformer/kotlin")
         if (localModelDir != null || localZipformerModelDir != null || banknoteModelDir != null) {
-            release.manifest.srcFile("src/localDetection/AndroidManifest.xml")
+            if (lanHost != null) {
+                release.manifest.srcFile("src/onlineLan/AndroidManifest.xml")
+                release.res.srcDir(lanResources)
+            } else if (httpsEndpoint != null) {
+                release.manifest.srcFile("src/onlineHttps/AndroidManifest.xml")
+            } else {
+                release.manifest.srcFile("src/localDetection/AndroidManifest.xml")
+            }
         }
     }
 

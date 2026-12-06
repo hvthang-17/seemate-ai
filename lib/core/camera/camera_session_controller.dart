@@ -89,6 +89,10 @@ class CameraSessionController {
   var _sessionRequest = Object();
   Future<void> _driverOperation = Future<void>.value();
   Completer<CameraFrame?>? _capture;
+  Completer<CameraFrame?>? _streamCapture;
+  int _captureGeneration = 0;
+
+  int get captureGeneration => _captureGeneration;
 
   bool _hasFrameInFlight = false;
 
@@ -98,12 +102,37 @@ class CameraSessionController {
   String? get currentSessionId => _currentSessionId;
   bool get isDisposed => _isDisposed;
 
+  /// Takes the next frame without restarting a live inference stream.
+  Future<CameraFrame?> captureCurrentFrame() async {
+    if (_streamCapture != null || _capture != null) return null;
+    if (_status == CameraSessionStatus.previewing) return capturePreviewFrame();
+    if (_status != CameraSessionStatus.streaming) return null;
+
+    final generation = _captureGeneration;
+    final capture = _streamCapture = Completer<CameraFrame?>();
+    try {
+      final frame = await capture.future.timeout(
+        const Duration(seconds: 2),
+        onTimeout: () {
+          if (!capture.isCompleted) capture.complete(null);
+          return capture.future;
+        },
+      );
+      if (generation == _captureGeneration) return frame;
+      frame?.release();
+      return null;
+    } finally {
+      _streamCapture = null;
+    }
+  }
+
   /// Captures one in-memory frame while previewing. No still file is created.
   Future<CameraFrame?> capturePreviewFrame() {
     if (_status != CameraSessionStatus.previewing || _capture != null) {
       return Future.value();
     }
     final request = _sessionRequest;
+    final generation = _captureGeneration;
     final capture = _capture = Completer<CameraFrame?>();
     return _runDriverOperation(() async {
       CameraFrame? frame;
@@ -123,17 +152,20 @@ class CameraSessionController {
           frame = await capture.future.timeout(
             const Duration(seconds: 2),
             onTimeout: () {
-              cancelCapture();
+              if (!capture.isCompleted) capture.complete(null);
               return null;
             },
           );
         } finally {
           // Keep the preview open while stopping the temporary image stream.
-          cancelCapture();
+          if (!capture.isCompleted) capture.complete(null);
           frame ??= await capture.future;
           await _driver.stopFrameStream();
         }
-        if (identical(request, _sessionRequest)) return frame;
+        if (identical(request, _sessionRequest) &&
+            generation == _captureGeneration) {
+          return frame;
+        }
       } on Exception {
         // The caller presents capture failure and can retry.
       } finally {
@@ -145,8 +177,10 @@ class CameraSessionController {
   }
 
   void cancelCapture() {
-    final capture = _capture;
-    if (capture != null && !capture.isCompleted) capture.complete(null);
+    _captureGeneration++;
+    for (final capture in [_capture, _streamCapture]) {
+      if (capture != null && !capture.isCompleted) capture.complete(null);
+    }
   }
 
   void _updateStatus(
@@ -292,10 +326,19 @@ class CameraSessionController {
     final onFrame = _onFrame;
     if (_isDisposed ||
         onFrame == null ||
-        _hasFrameInFlight ||
         frame.sessionId != boundSessionId ||
         boundSessionId != _currentSessionId ||
         _status != CameraSessionStatus.streaming) {
+      frame.release();
+      return;
+    }
+
+    final capture = _streamCapture;
+    if (capture != null && !capture.isCompleted) {
+      capture.complete(frame);
+      return;
+    }
+    if (_hasFrameInFlight) {
       frame.release();
       return;
     }

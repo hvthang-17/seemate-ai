@@ -1,15 +1,22 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart' hide ObjectKey;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../shared/assistance_contracts/assistance_contracts.dart';
 import '../../../shared/i18n/i18n.dart';
+import '../../../shared/widgets/camera_result_text.dart';
 import '../../object_detection/domain/v1_detection_catalog.dart';
 import '../../settings/presentation/settings_screen.dart';
+import '../../online_detection/domain/online_detection.dart';
+import '../../online_detection/presentation/online_detection_provider.dart';
+import 'online_assistance_actions.dart';
 import '../../banknote_recognition/presentation/banknote_result_panel.dart';
 import '../../banknote_recognition/presentation/banknote_description.dart';
 import '../../banknote_recognition/presentation/banknote_recognition_provider.dart';
 import '../domain/models/assistance_state.dart';
 import 'assistance_camera_panel.dart';
+import 'assistance_camera_results.dart';
 import 'assistance_mode_menu.dart';
 import 'assistance_camera_providers.dart';
 import 'assistance_providers.dart';
@@ -36,10 +43,66 @@ class AssistanceScreen extends ConsumerWidget {
     ref
         .read(banknoteRecognitionProvider.notifier)
         .setInstruction(l10n.banknoteEvalWaiting);
+    final online = state.mode == AssistanceMode.onlineDetection;
+    final configured = ref.watch(onlineDetectionRepositoryProvider) != null;
+    final onlineState = online ? ref.watch(onlineDetectionProvider) : null;
+    ref.listen(onlineDetectionProvider, (previous, next) {
+      if (ref.read(assistanceNotifierProvider).mode !=
+              AssistanceMode.onlineDetection ||
+          notifier.hasVoiceInput ||
+          ModalRoute.isCurrentOf(context) == false ||
+          (previous?.request?.id == next.request?.id &&
+              previous?.phase == next.phase)) {
+        return;
+      }
+      if (next.phase == OnlinePhase.uploading ||
+          next.phase == OnlinePhase.completed ||
+          next.phase == OnlinePhase.failed) {
+        unawaited(
+          ref
+              .read(speechCoordinatorProvider)
+              .speak(
+                describeOnlineState(l10n, next),
+                priority: SpeechPriority.high,
+              ),
+        );
+      }
+    });
     final idle = state.mode == AssistanceMode.idle;
-    final header = state.statusMessage == null
-        ? null
-        : _ModeStatus(message: state.statusMessage!);
+    final modeName = switch (state.mode) {
+      AssistanceMode.idle => null,
+      AssistanceMode.objectRecognition => l10n.modeRecognize,
+      AssistanceMode.targetSearch => l10n.modeFind,
+      AssistanceMode.textReading => l10n.modeRead,
+      AssistanceMode.banknoteRecognition => l10n.modeBanknote,
+      AssistanceMode.onlineDetection =>
+        onlineState?.request?.task == OnlineTask.find
+            ? l10n.modeFind
+            : l10n.onlineAction,
+    };
+    final results = switch (state.mode) {
+      AssistanceMode.idle => const SizedBox.shrink(),
+      AssistanceMode.objectRecognition ||
+      AssistanceMode.targetSearch => CameraObjectResults(state),
+      AssistanceMode.textReading => CameraTextResult(state),
+      AssistanceMode.banknoteRecognition => const BanknoteResultPanel(),
+      AssistanceMode.onlineDetection => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (onlineState != null)
+            CameraResultText(
+              describeOnlineState(l10n, onlineState),
+              liveRegion: true,
+            ),
+          if (onlineState?.request?.task == OnlineTask.find)
+            TextButton(
+              style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+              onPressed: () => repeatOnlineAction(context, ref),
+              child: Text(l10n.onlineContinue),
+            ),
+        ],
+      ),
+    };
 
     return Scaffold(
       appBar: AppBar(
@@ -91,27 +154,16 @@ class AssistanceScreen extends ConsumerWidget {
                     constraints.maxHeight < 300 && constraints.maxWidth >= 480;
                 final camera = AssistanceCameraPanel(
                   active: !idle,
-                  quietStatus: readingMoney,
                   overlay: const VoiceCommandButton(
                     overlay: true,
                     expanded: true,
                   ),
-                  header: header,
-                  detectionResults: readingMoney
-                      ? const BanknoteResultPanel()
-                      : showLiveDetection
-                      ? Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (state.voiceUnavailable)
-                              Semantics(
-                                liveRegion: true,
-                                child: Text(l10n.offlineVoiceUnavailable),
-                              ),
-                            _ResultsView(state: state, embedded: true),
-                          ],
-                        )
-                      : null,
+                  header: modeName == null
+                      ? null
+                      : CameraResultText(
+                          l10n.cameraModeTitle(modeName),
+                          heading: true,
+                        ),
                   analyzeFrames:
                       readingMoney ||
                       showLiveDetection &&
@@ -123,24 +175,21 @@ class AssistanceScreen extends ConsumerWidget {
                   onCaptureText: readingText
                       ? notifier.captureAndReadText
                       : null,
-                  textResults: readingText ? _CameraTextResult(state) : null,
                   isReadingText: readingText && state.isProcessing,
                   onSuspend: notifier.suspendFeedback,
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        ?header,
-                        if (readingMoney)
-                          const BanknoteResultPanel()
-                        else if (readingText)
-                          _CameraTextResult(state)
-                        else if (!idle)
-                          _ResultsView(state: state, embedded: true),
-                      ],
-                    ),
-                  ),
+                  child:
+                      state.feedbackPaused && !readingMoney && !online && !idle
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            CameraResultText(
+                              l10n.cameraReadingPaused,
+                              liveRegion: true,
+                            ),
+                            results,
+                          ],
+                        )
+                      : results,
                 );
                 final menu = ConstrainedBox(
                   constraints: BoxConstraints(
@@ -152,7 +201,11 @@ class AssistanceScreen extends ConsumerWidget {
                     selectedMode: state.mode,
                     onRecognize: () =>
                         notifier.selectMode(AssistanceMode.objectRecognition),
-                    onFind: () => _showTargetPicker(context, ref),
+                    onFind: () => _showTargetPicker(context, ref, configured),
+                    onOnline: configured
+                        ? () =>
+                              runOnlineAction(context, ref, OnlineTask.analyze)
+                        : null,
                     onRead: () =>
                         notifier.selectMode(AssistanceMode.textReading),
                     onBanknote: () =>
@@ -181,9 +234,13 @@ class AssistanceScreen extends ConsumerWidget {
     );
   }
 
-  void _showTargetPicker(BuildContext context, WidgetRef ref) {
+  Future<void> _showTargetPicker(
+    BuildContext context,
+    WidgetRef ref,
+    bool configured,
+  ) async {
     final targets = v1DetectionLabels.values.toList(growable: false);
-    showModalBottomSheet<void>(
+    final addName = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -204,6 +261,12 @@ class AssistanceScreen extends ConsumerWidget {
                   ),
                 ),
               ),
+              if (configured)
+                TextButton(
+                  style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                  onPressed: () => Navigator.of(sheetContext).pop(true),
+                  child: Text(context.l10n.onlineEnterTarget),
+                ),
               const Divider(height: 1.0),
               Flexible(
                 child: ListView.builder(
@@ -236,179 +299,34 @@ class AssistanceScreen extends ConsumerWidget {
         );
       },
     );
-  }
-}
-
-class _ModeStatus extends StatelessWidget {
-  const _ModeStatus({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Semantics(
-      header: true,
-      liveRegion: true,
-      child: Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: Text(
-          message,
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.bold,
-          ),
+    if (!context.mounted || addName != true) return;
+    final strings = context.l10n;
+    var name = '';
+    final target = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        scrollable: true,
+        title: Text(strings.onlineEnterTarget),
+        content: TextField(
+          autofocus: true,
+          maxLength: 80,
+          decoration: InputDecoration(labelText: strings.onlineTargetLabel),
+          onChanged: (value) => name = value,
+          onSubmitted: (value) => Navigator.of(dialogContext).pop(value.trim()),
         ),
-      ),
-    );
-  }
-}
-
-class _CameraTextResult extends StatelessWidget {
-  const _CameraTextResult(this.state);
-
-  final AssistanceState state;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final message = state.ocrCaptureFailed
-        ? l10n.ocrCaptureFailed
-        : state.errorMessage != null
-        ? l10n.ocrReadFailed
-        : state.ocrResult?.isEmpty == true
-        ? l10n.ocrEmptyFeedback
-        : null;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (message != null) Semantics(liveRegion: true, child: Text(message)),
-        if (state.ocrResult case final result? when result.isNotEmpty)
-          SelectableText(result.fullText),
-        if (state.voiceUnavailable)
-          Semantics(
-            liveRegion: true,
-            child: Text(l10n.offlineVoiceUnavailable),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(strings.onlineConsentCancel),
           ),
-      ],
-    );
-  }
-}
-
-class _ResultsView extends StatelessWidget {
-  const _ResultsView({required this.state, this.embedded = false});
-
-  final AssistanceState state;
-  final bool embedded;
-
-  @override
-  Widget build(BuildContext context) {
-    if (state.detectedObjects.isNotEmpty) {
-      return ListView.builder(
-        padding: embedded
-            ? const EdgeInsets.only(top: 12)
-            : const EdgeInsets.all(16.0),
-        shrinkWrap: embedded,
-        physics: embedded ? const NeverScrollableScrollPhysics() : null,
-        itemCount: state.detectedObjects.length,
-        itemBuilder: (ctx, idx) {
-          final obj = state.detectedObjects[idx];
-          return Card(
-            elevation: 0,
-            margin: const EdgeInsets.only(bottom: 8.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        obj.key.vietnameseLabel,
-                        style: Theme.of(ctx).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 12,
-                        runSpacing: 4,
-                        children: [
-                          Text('Vị trí: ${obj.zone.vietnameseLabel}'),
-                          Text('${(obj.confidence * 100).toStringAsFixed(0)}%'),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                if (embedded)
-                  ExpansionTile(
-                    title: Text(context.l10n.detectionDetails),
-                    childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                    children: [
-                      Text(
-                        context.l10n.detectionBounds(
-                          obj.label,
-                          [
-                            obj.boundingBox.left,
-                            obj.boundingBox.top,
-                            obj.boundingBox.right,
-                            obj.boundingBox.bottom,
-                          ].map((value) => value.toStringAsFixed(3)).join(', '),
-                        ),
-                      ),
-                    ],
-                  ),
-              ],
-            ),
-          );
-        },
-      );
-    }
-
-    if (embedded) {
-      final l10n = context.l10n;
-      final message = switch (state.detectionFailure) {
-        ModelNotLoadedFailure() => l10n.detectionModelUnavailable,
-        DetectorInitializationFailure() => l10n.detectionInitializationFailed,
-        UnsupportedDetectionTargetFailure() => l10n.unsupportedObject,
-        DetectionFailure() => l10n.detectionFailed,
-        null =>
-          state.hasDetectionResult
-              ? l10n.noDetectionFeedback
-              : l10n.detectionWaiting,
-      };
-      return Semantics(
-        liveRegion: true,
-        child: Padding(
-          padding: const EdgeInsets.only(top: 12),
-          child: Text(message),
-        ),
-      );
-    }
-
-    if (state.ocrResult != null && state.ocrResult!.isNotEmpty) {
-      return ListView(
-        padding: const EdgeInsets.all(16.0),
-        children: [
-          const Text(
-            'Nội dung văn bản nhận diện được:',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16.0),
-          ),
-          const SizedBox(height: 8.0),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: SelectableText(
-                state.ocrResult!.fullText,
-                style: const TextStyle(fontSize: 18.0, height: 1.5),
-              ),
-            ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(name.trim()),
+            child: Text(strings.modeFind),
           ),
         ],
-      );
-    }
-
-    return const SizedBox.shrink();
+      ),
+    );
+    if (!context.mounted || target == null || target.isEmpty) return;
+    await runSearchAction(context, ref, CommandResult.parse('tìm $target'));
   }
 }

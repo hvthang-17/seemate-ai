@@ -1,8 +1,15 @@
 import 'dart:async';
 
+import 'package:flutter/scheduler.dart';
+import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../shared/assistance_contracts/assistance_contracts.dart';
+import '../../../shared/i18n/generated/app_localizations.dart';
+import '../../../core/camera/camera_session_controller.dart';
+import '../../online_detection/data/online_image_capture.dart';
+import '../../online_detection/domain/online_detection.dart';
+import '../../online_detection/presentation/online_detection_provider.dart';
 import '../domain/models/assistance_state.dart';
 import '../../banknote_recognition/presentation/banknote_recognition_provider.dart';
 
@@ -53,16 +60,70 @@ class AssistanceNotifier extends Notifier<AssistanceState> {
   bool _feedbackPaused = false;
   Object? _voiceInputRequest;
   String? _detectionCameraSession;
+  void Function()? _cancelOnline;
+
+  Object get interactionEpoch => _session;
+
+  Future<void> startOnlineDetection({
+    required CameraSessionController camera,
+    required OnlineTask task,
+    String? target,
+    required bool Function() maySend,
+  }) {
+    final online = ref.read(onlineDetectionProvider.notifier);
+    _cancelOnline = online.cancel;
+    final capture = ref.read(onlineJpegCaptureProvider(camera));
+    final session = _session;
+    bool isCurrent() =>
+        identical(session, _session) &&
+        !camera.isDisposed &&
+        !hasVoiceInput &&
+        maySend();
+    return online.start(
+      task: task,
+      target: target,
+      maySend: isCurrent,
+      capture: (guard) async {
+        // Allow the screen to apply the new camera mode before taking a frame.
+        if (state.mode == AssistanceMode.onlineDetection) {
+          await SchedulerBinding.instance.endOfFrame;
+        }
+        if (!guard()) return null;
+        bool ready(CameraSessionStatus status) =>
+            status == CameraSessionStatus.previewing ||
+            status == CameraSessionStatus.streaming;
+        if (!ready(camera.status)) {
+          final status = await camera.statusStream
+              .timeout(const Duration(seconds: 5))
+              .firstWhere(
+                (status) =>
+                    ready(status) ||
+                    status == CameraSessionStatus.permissionDenied ||
+                    status == CameraSessionStatus.error ||
+                    status == CameraSessionStatus.paused,
+              );
+          if (!ready(status) || !guard()) return null;
+        }
+        return capture(isCurrent: guard);
+      },
+      cancelCapture: camera.cancelCapture,
+    );
+  }
 
   @override
   AssistanceState build() {
-    ref.onDispose(_invalidateSession);
+    ref.onDispose(() {
+      _session = Object();
+      _ocrCancellation?.cancel();
+    });
     return const AssistanceState();
   }
 
   void _invalidateSession() {
     _session = Object();
     _ocrCancellation?.cancel();
+    _cancelOnline?.call();
+    _cancelOnline = null;
   }
 
   void selectMode(AssistanceMode mode) {
@@ -97,7 +158,8 @@ class AssistanceNotifier extends Notifier<AssistanceState> {
         AssistanceMode.objectRecognition => 'Đang nhận diện đồ vật xung quanh',
         AssistanceMode.targetSearch => 'Đang tìm kiếm đồ vật được chọn',
         AssistanceMode.textReading => 'Sẵn sàng đọc văn bản',
-        AssistanceMode.banknoteRecognition => null,
+        AssistanceMode.banknoteRecognition ||
+        AssistanceMode.onlineDetection => null,
         AssistanceMode.idle => 'Đã dừng tất cả các chế độ',
       },
     );
@@ -155,6 +217,7 @@ class AssistanceNotifier extends Notifier<AssistanceState> {
     final session = _session;
     _hasFrameInFlight = true;
     final changedCamera = _detectionCameraSession != frame.sessionId;
+    if (changedCamera) ref.read(speechCoordinatorProvider).clearPendingScene();
     _detectionCameraSession = frame.sessionId;
     state = state.copyWith(
       isProcessing: true,
@@ -171,12 +234,14 @@ class AssistanceNotifier extends Notifier<AssistanceState> {
       frame.release();
       if (!identical(session, _session)) return;
       if (isCurrentFrame != null && !isCurrentFrame()) {
+        ref.read(speechCoordinatorProvider).clearPendingScene();
         state = state.copyWith(isProcessing: false);
         return;
       }
 
       result.fold<void>(
         (failure) {
+          ref.read(speechCoordinatorProvider).clearPendingScene();
           state = state.copyWith(
             isProcessing: false,
             detectedObjects: const [],
@@ -193,17 +258,18 @@ class AssistanceNotifier extends Notifier<AssistanceState> {
                 result.readiness != DetectionReadiness.stabilizing,
           );
 
+          if (detections.isEmpty) {
+            ref.read(speechCoordinatorProvider).clearPendingScene();
+            return;
+          }
           if (!announce ||
               _feedbackPaused ||
               _voiceInputRequest != null ||
-              state.voiceUnavailable ||
-              detections.isEmpty) {
+              state.voiceUnavailable) {
             return;
           }
 
-          // In target search mode, only speak when matching target qualifies
-          final bestMatch = detections.first;
-          unawaited(_announceDetection(bestMatch, session));
+          unawaited(_announceDetections(detections, session));
         },
       );
     } finally {
@@ -212,13 +278,34 @@ class AssistanceNotifier extends Notifier<AssistanceState> {
     }
   }
 
-  Future<void> _announceDetection(DetectedObject object, Object session) async {
-    final phrase = object.toSpokenPhrase();
+  Future<void> _announceDetections(
+    List<DetectedObject> detections,
+    Object session,
+  ) async {
+    SuppressionKey keyFor(DetectedObject object) =>
+        SuppressionKey(objectKey: object.key, zone: object.zone);
+
+    final isSearch = state.mode == AssistanceMode.targetSearch;
+    final sorted = isSearch
+        ? [detections.first]
+        : ([...detections]..sort(
+            (a, b) => a.boundingBox.centerX.compareTo(b.boundingBox.centerX),
+          ));
+    final descriptions = sorted
+        .map((object) => object.toSpokenPhrase())
+        .join('. ');
+    final phrase = sorted.length == 1
+        ? descriptions
+        : lookupAppLocalizations(
+            const Locale('vi'),
+          ).detectedScene(sorted.length, descriptions);
     final coordinator = ref.read(speechCoordinatorProvider);
     final spoken = await coordinator.speak(
       phrase,
       priority: SpeechPriority.low,
-      suppressionKey: SuppressionKey(objectKey: object.key, zone: object.zone),
+      suppressionKey: isSearch
+          ? keyFor(sorted.first)
+          : DetectionSceneKey(sorted.map(keyFor)),
     );
     if (!identical(session, _session)) return;
     if (spoken) {

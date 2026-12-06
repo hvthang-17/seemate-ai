@@ -1,10 +1,22 @@
 param(
     [string]$JavaHome = $env:JAVA_HOME,
-    [string]$Python = 'python'
+    [string]$Python = 'python',
+    [string]$LanHost,
+    [uri]$HttpsEndpoint
 )
 
 # Internal evaluation only: model/runtime redistribution remains unresolved.
 $ErrorActionPreference = 'Stop'
+if ($LanHost -and $HttpsEndpoint) {
+    throw 'Choose either -LanHost or -HttpsEndpoint.'
+}
+if ($HttpsEndpoint -and (
+    -not $HttpsEndpoint.IsAbsoluteUri -or $HttpsEndpoint.Scheme -ne 'https' -or
+    -not $HttpsEndpoint.Host -or $HttpsEndpoint.AbsolutePath -cne '/v1/detect' -or
+    $HttpsEndpoint.UserInfo -or $HttpsEndpoint.Query -or $HttpsEndpoint.Fragment
+)) {
+    throw 'Expected an HTTPS URL ending in /v1/detect, without credentials, query or fragment.'
+}
 $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 $modelsRoot = Join-Path $repoRoot '.dart_tool'
 $banknote = Join-Path $modelsRoot 'seemate-banknote/model'
@@ -46,6 +58,22 @@ try {
     if ($banknoteHash -ne 'D1783669C864C1B2E93CB75EE261C0CD53BDBE7BE0530F156BC142C78C7802A9') {
         throw 'Banknote model does not match audited artifact'
     }
+    $onlineArgs = @()
+    $values = @()
+    if ($LanHost) {
+        $endpoint = "http://${LanHost}:8787/v1/detect"
+        $values = @("SEEMATE_ONLINE_DETECT_URL=$endpoint", "SEEMATE_ONLINE_LAN_HOST=$LanHost")
+        $onlineArgs += "-PseemateLanHost=$LanHost"
+    } elseif ($HttpsEndpoint) {
+        $values = @("SEEMATE_ONLINE_DETECT_URL=$($HttpsEndpoint.AbsoluteUri)")
+        $onlineArgs += "-PseemateHttpsEndpoint=$($HttpsEndpoint.AbsoluteUri)"
+    }
+    if ($values.Count) {
+        $encoded = ($values | ForEach-Object {
+            [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($_))
+        }) -join ','
+        $onlineArgs += "-Pdart-defines=$encoded"
+    }
     Push-Location (Join-Path $repoRoot 'android')
     try {
         & .\gradlew.bat :app:assembleRelease `
@@ -53,11 +81,14 @@ try {
             '-PseemateBanknoteIntegratedTest=true' `
             "-PseemateModelDir=$objects" "-PseemateBanknoteModelDir=$banknote" `
             "-PseemateZipformerModelDir=$voice" "-PseemateSherpaAar=$sherpa" `
-            "-PseemateSharedOrtAar=$sharedOrt"
+            "-PseemateSharedOrtAar=$sharedOrt" @onlineArgs
         if ($LASTEXITCODE -ne 0) { throw 'Integrated evaluation APK build failed' }
     } finally { Pop-Location }
     $apkDirectory = Join-Path $repoRoot 'build/app/outputs/apk/release'
-    $outputApk = Join-Path $apkDirectory 'seemate-banknote-internal.apk'
+    $apkName = if ($LanHost) { 'seemate-online-lan.apk' }
+        elseif ($HttpsEndpoint) { 'seemate-online-https.apk' }
+        else { 'seemate-banknote-internal.apk' }
+    $outputApk = Join-Path $apkDirectory $apkName
     Copy-Item -LiteralPath (Join-Path $apkDirectory 'app-release.apk') -Destination $outputApk -Force
     Write-Output "Internal evaluation APK: $outputApk"
     Get-FileHash -LiteralPath $outputApk -Algorithm SHA256

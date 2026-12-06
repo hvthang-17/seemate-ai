@@ -4,6 +4,7 @@ import '../../../../shared/assistance_contracts/assistance_contracts.dart';
 enum AssistanceMode {
   idle,
   objectRecognition,
+  onlineDetection,
   targetSearch,
   textReading,
   banknoteRecognition,
