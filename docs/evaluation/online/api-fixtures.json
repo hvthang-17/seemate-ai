@@ -1,0 +1,58 @@
+[
+  {
+    "http": 200,
+    "body": {
+      "requestId": "probe-1",
+      "status": "recognized",
+      "objects": [
+        {
+          "name": "chìa khóa",
+          "position": "left"
+        }
+      ]
+    }
+  },
+  {
+    "http": 200,
+    "body": {
+      "requestId": "probe-1",
+      "status": "uncertain",
+      "objects": []
+    }
+  },
+  {
+    "http": 200,
+    "body": {
+      "requestId": "probe-1",
+      "status": "not_found_in_frame",
+      "objects": []
+    }
+  },
+  {
+    "http": 429,
+    "body": {
+      "requestId": "probe-2",
+      "error": {
+        "code": "quota_exceeded"
+      }
+    }
+  },
+  {
+    "http": 502,
+    "body": {
+      "requestId": "probe-2",
+      "error": {
+        "code": "invalid_upstream_response"
+      }
+    }
+  },
+  {
+    "http": 504,
+    "body": {
+      "requestId": "probe-2",
+      "error": {
+        "code": "upstream_timeout"
+      }
+    }
+  }
+]

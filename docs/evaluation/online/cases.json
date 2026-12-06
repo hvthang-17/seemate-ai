@@ -1,0 +1,94 @@
+{
+  "keys-left-analyze": {
+    "task": "analyze",
+    "image": "keys-left.jpg",
+    "expected": {
+      "status": "recognized",
+      "objects": [
+        {
+          "name": "chìa khóa",
+          "position": "left"
+        }
+      ]
+    }
+  },
+  "keys-left-find": {
+    "task": "find",
+    "target": "chìa khóa",
+    "image": "keys-left.jpg",
+    "expected": {
+      "status": "recognized",
+      "objects": [
+        {
+          "name": "chìa khóa",
+          "position": "left"
+        }
+      ]
+    }
+  },
+  "hard-analyze": {
+    "task": "analyze",
+    "image": "hard.jpg",
+    "expected": {
+      "status": "uncertain",
+      "objects": []
+    }
+  },
+  "hard-find": {
+    "task": "find",
+    "target": "chìa khóa",
+    "image": "hard.jpg",
+    "expected": {
+      "status": "uncertain",
+      "objects": []
+    }
+  },
+  "multiple-analyze": {
+    "task": "analyze",
+    "image": "multiple.jpg",
+    "expected": {
+      "status": "recognized",
+      "objects": [
+        {
+          "name": "chìa khóa",
+          "position": "left"
+        },
+        {
+          "name": "cốc",
+          "position": "right"
+        }
+      ]
+    }
+  },
+  "multiple-find": {
+    "task": "find",
+    "target": "chìa khóa",
+    "image": "multiple.jpg",
+    "expected": {
+      "status": "recognized",
+      "objects": [
+        {
+          "name": "chìa khóa",
+          "position": "left"
+        }
+      ]
+    }
+  },
+  "empty-analyze": {
+    "task": "analyze",
+    "image": "empty.jpg",
+    "expected": {
+      "status": "not_found_in_frame",
+      "objects": []
+    }
+  },
+  "empty-find": {
+    "task": "find",
+    "target": "chìa khóa",
+    "image": "empty.jpg",
+    "expected": {
+      "status": "not_found_in_frame",
+      "objects": []
+    }
+  }
+}
