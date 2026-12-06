@@ -23,13 +23,10 @@ extension _VoiceDispatch on _VoiceCommandButtonState {
       return;
     }
     if (result.action != AssistanceAction.findObject) _awaitingTarget = false;
-    if (_awaitingTarget && !result.isSupported) {
-      _show(l10n.unsupportedObject);
-      return;
-    }
     final modeAction =
         result.action == AssistanceAction.recognizeObjects ||
-        result.action == AssistanceAction.findObject ||
+        (result.action == AssistanceAction.findObject &&
+            routeObjectSearch(result) == ObjectSearchRoute.local) ||
         result.action == AssistanceAction.readText ||
         result.action == AssistanceAction.recognizeBanknotes;
     if (widget.settingsContext && modeAction) Navigator.of(context).pop();
@@ -37,20 +34,21 @@ extension _VoiceDispatch on _VoiceCommandButtonState {
       case AssistanceAction.recognizeObjects:
         notifier.selectMode(AssistanceMode.objectRecognition);
         _show(l10n.modeRecognize);
+      case AssistanceAction.analyzeOnline:
+        if (widget.settingsContext) {
+          _show(l10n.onlineReturnToCamera);
+        } else {
+          await runOnlineAction(context, ref, OnlineTask.analyze);
+        }
       case AssistanceAction.findObject:
-        final target = result.targetKey;
-        if (target == null && result.isSupported) {
-          _awaitingTarget = true;
-          _show(l10n.voiceAskTarget);
+        if (widget.settingsContext && !modeAction) {
+          _show(l10n.onlineReturnToCamera);
           return;
         }
-        _awaitingTarget = false;
-        if (target == null || !v1DetectionLabels.containsValue(target)) {
-          _show(l10n.unsupportedObject);
-        } else {
-          notifier.setTargetObject(target);
-          _show(l10n.modeFind);
-        }
+        final handled = await runSearchAction(context, ref, result);
+        if (!mounted) return;
+        _awaitingTarget = !handled;
+        if (!handled) _show(l10n.voiceAskTarget);
       case AssistanceAction.readText:
         notifier.selectMode(AssistanceMode.textReading);
         _show(l10n.modeRead);
@@ -61,9 +59,21 @@ extension _VoiceDispatch on _VoiceCommandButtonState {
         notifier.selectMode(AssistanceMode.banknoteRecognition);
         _show(l10n.modeBanknote);
       case AssistanceAction.continueReading:
-        notifier.resumeReading();
+        if (ref.read(assistanceNotifierProvider).mode ==
+            AssistanceMode.onlineDetection) {
+          if (widget.settingsContext) {
+            _show(l10n.onlineReturnToCamera);
+          } else {
+            await repeatOnlineAction(context, ref);
+          }
+        } else {
+          await notifier.resumeReading();
+        }
       case AssistanceAction.repeatReading:
-        if (!await notifier.repeatReading() && mounted) {
+        if (ref.read(assistanceNotifierProvider).mode ==
+            AssistanceMode.onlineDetection) {
+          _show(l10n.onlineRequestAgain);
+        } else if (!await notifier.repeatReading() && mounted) {
           _show(l10n.voiceNoFreshResult);
         }
       case AssistanceAction.stopReading:
@@ -143,8 +153,39 @@ extension _VoiceDispatch on _VoiceCommandButtonState {
             '${l10n.speechRateLabel}: ${prefs.speechRate.toStringAsFixed(1)}x',
           );
         }
+      case AssistanceAction.useLightAppearance:
+      case AssistanceAction.useDarkAppearance:
+      case AssistanceAction.toggleAppearance:
+        late final AssistanceAppearance appearance;
+        final saved = await ref
+            .read(assistancePreferencesProvider.notifier)
+            .patchPreferences((current) {
+              appearance = switch (result.action) {
+                AssistanceAction.useLightAppearance =>
+                  AssistanceAppearance.light,
+                AssistanceAction.useDarkAppearance => AssistanceAppearance.dark,
+                _ =>
+                  current.appearance == AssistanceAppearance.dark
+                      ? AssistanceAppearance.light
+                      : AssistanceAppearance.dark,
+              };
+              return current.copyWith(appearance: appearance);
+            });
+        if (!mounted) return;
+        if (!saved) {
+          _show(l10n.saveError);
+        } else {
+          _show(
+            appearance == AssistanceAppearance.dark
+                ? l10n.voiceDarkAppearanceApplied
+                : l10n.voiceLightAppearanceApplied,
+          );
+        }
       case AssistanceAction.help:
-        _show(l10n.voiceHelpCommands);
+        final help = ref.read(onlineDetectionRepositoryProvider) == null
+            ? l10n.voiceHelpCommands
+            : '${l10n.voiceHelpCommands} ${l10n.voiceHelpOnline}';
+        _show(help);
       case null:
         _show(l10n.voiceNotUnderstood);
     }

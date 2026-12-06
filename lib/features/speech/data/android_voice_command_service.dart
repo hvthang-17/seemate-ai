@@ -53,7 +53,10 @@ final class AndroidVoiceCommandService implements VoiceCommandContract {
     _active = false;
     final text = result?['text'];
     return switch (result?['status']) {
-      'recognized' when text is String => _parse(text, targetOnly: targetOnly),
+      'recognized' when text is String => CommandResult.parse(
+        text,
+        targetOnly: targetOnly,
+      ),
       'no_match' => _failed(VoiceCommandFailure.timeout),
       'audio_unavailable' => _failed(VoiceCommandFailure.audioUnavailable),
       'permission_denied' => _failed(VoiceCommandFailure.permissionDenied),
@@ -61,14 +64,6 @@ final class AndroidVoiceCommandService implements VoiceCommandContract {
       'cancelled' => _failed(VoiceCommandFailure.cancelled),
       _ => _failed(VoiceCommandFailure.recognition),
     };
-  }
-
-  static CommandResult _parse(String text, {required bool targetOnly}) {
-    final command = CommandResult.parse(text);
-    if (!targetOnly || command.isUnderstood || text.trim().isEmpty) {
-      return command;
-    }
-    return CommandResult.parse('tìm $text');
   }
 
   static CommandResult _failed(VoiceCommandFailure failure) =>

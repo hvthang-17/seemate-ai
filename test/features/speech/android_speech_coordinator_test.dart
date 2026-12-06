@@ -97,6 +97,32 @@ void main() {
   );
 
   test(
+    'keeps only the latest scene and never replays the active scene',
+    () async {
+      final a = DetectionSceneKey([leftBottle]);
+      final b = DetectionSceneKey([centerBottle]);
+      final c = DetectionSceneKey([leftBottle, centerBottle]);
+
+      expect(await coordinator.speak('A', suppressionKey: a), isTrue);
+      final first = platform.lastId;
+      final stale = coordinator.speak('B', suppressionKey: b);
+      expect(await coordinator.speak('A', suppressionKey: a), isFalse);
+      expect(await stale, isFalse);
+
+      final replaced = coordinator.speak('B', suppressionKey: b);
+      final latest = coordinator.speak('C', suppressionKey: c);
+      expect(await replaced, isFalse);
+      expect(platform.utterances, ['A']);
+      await platform.emit(first, 'done');
+      expect(await latest, isTrue);
+      await platform.emit(platform.lastId, 'done');
+      now += const Duration(seconds: 10);
+      expect(await coordinator.speak('C', suppressionKey: c), isFalse);
+      expect(platform.utterances, ['A', 'C']);
+    },
+  );
+
+  test(
     'stop clears active and latest queued requests and rejects old events',
     () async {
       await coordinator.speak('đang đọc');

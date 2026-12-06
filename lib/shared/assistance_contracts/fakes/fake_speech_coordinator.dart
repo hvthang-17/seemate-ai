@@ -16,6 +16,7 @@ class FakeSpeechCoordinator implements SpeechCoordinatorContract {
 
   final List<String> spokenUtterances = [];
   final Map<SuppressionKey, DateTime> _lastSpokenTimes = {};
+  DetectionSceneKey? _lastScene;
   final _stateController = StreamController<SpeechState>.broadcast();
 
   SpeechState _currentState = SpeechState.idle;
@@ -39,16 +40,22 @@ class FakeSpeechCoordinator implements SpeechCoordinatorContract {
   Future<bool> speak(
     String text, {
     SpeechPriority priority = SpeechPriority.normal,
-    SuppressionKey? suppressionKey,
+    SpeechSuppressionKey? suppressionKey,
   }) async {
-    if (isDisposed || (!_feedbackEnabled && suppressionKey != null)) return false;
+    if (isDisposed || (!_feedbackEnabled && suppressionKey != null)) {
+      return false;
+    }
 
     final now = _nowProvider();
 
     // Check duplicate suppression
-    if (suppressionKey != null) {
+    if (suppressionKey is DetectionSceneKey) {
+      if (_lastScene == suppressionKey) return false;
+      _lastScene = suppressionKey;
+    } else if (suppressionKey is SuppressionKey) {
       final lastSpoken = _lastSpokenTimes[suppressionKey];
-      if (lastSpoken != null && now.difference(lastSpoken) < suppressionInterval) {
+      if (lastSpoken != null &&
+          now.difference(lastSpoken) < suppressionInterval) {
         // Suppressed duplicate
         return false;
       }
@@ -63,8 +70,12 @@ class FakeSpeechCoordinator implements SpeechCoordinatorContract {
   }
 
   @override
+  void clearPendingScene() {}
+
+  @override
   Future<void> stop() async {
     stopCallCount++;
+    _lastScene = null;
     _currentState = SpeechState.stopped;
     _stateController.add(SpeechState.stopped);
     _currentState = SpeechState.idle;

@@ -24,6 +24,7 @@ final class AndroidSpeechCoordinator implements SpeechCoordinatorContract {
   final Duration Function() _elapsed;
   final _states = StreamController<SpeechState>.broadcast();
   final _lastSpoken = <SuppressionKey, Duration>{};
+  DetectionSceneKey? _lastScene;
 
   SpeechState _state = SpeechState.idle;
   Duration _suppressionInterval = const Duration(seconds: 2);
@@ -67,14 +68,21 @@ final class AndroidSpeechCoordinator implements SpeechCoordinatorContract {
   Future<bool> speak(
     String text, {
     SpeechPriority priority = SpeechPriority.normal,
-    SuppressionKey? suppressionKey,
+    SpeechSuppressionKey? suppressionKey,
   }) async {
     if (_disposed) return false;
     if (priority == SpeechPriority.immediateStop) {
       await stop();
       return false;
     }
-    if (text.trim().isEmpty || _isSuppressed(suppressionKey)) return false;
+    if (text.trim().isEmpty) return false;
+    if (_isSuppressed(suppressionKey)) {
+      if (suppressionKey is DetectionSceneKey &&
+          _pending?.suppressionKey != suppressionKey) {
+        clearPendingScene();
+      }
+      return false;
+    }
 
     final pending = _pending;
     if (pending != null && pending.priority.index > priority.index) {
@@ -101,12 +109,24 @@ final class AndroidSpeechCoordinator implements SpeechCoordinatorContract {
     return request.accepted.future;
   }
 
-  bool _isSuppressed(SuppressionKey? key) {
+  @override
+  void clearPendingScene() {
+    final pending = _pending;
+    if (pending != null && pending.suppressionKey is DetectionSceneKey) {
+      _pending = null;
+      pending.complete(false);
+    }
+  }
+
+  bool _isSuppressed(SpeechSuppressionKey? key) {
     if (key == null) return false;
     if (!_feedbackEnabled ||
         _active?.suppressionKey == key ||
         _pending?.suppressionKey == key) {
       return true;
+    }
+    if (key is DetectionSceneKey) {
+      return _active?.suppressionKey is! DetectionSceneKey && key == _lastScene;
     }
     final last = _lastSpoken[key];
     return last != null && _elapsed() - last < _suppressionInterval;
@@ -159,10 +179,14 @@ final class AndroidSpeechCoordinator implements SpeechCoordinatorContract {
     switch (data['state']) {
       case 'speaking':
         final key = request.suppressionKey;
-        if (key != null) _lastSpoken[key] = _elapsed();
+        if (key is SuppressionKey) _lastSpoken[key] = _elapsed();
+        if (key is DetectionSceneKey) _lastScene = key;
         request.complete(true);
         _emit(SpeechState.speaking);
       case 'done':
+        if (request.suppressionKey case final DetectionSceneKey key) {
+          _lastScene = key;
+        }
         request.complete(true);
         _finish(SpeechState.idle);
       case 'stopped':
@@ -191,6 +215,7 @@ final class AndroidSpeechCoordinator implements SpeechCoordinatorContract {
     if (_disposed) return Future<void>.value();
     _cancelRequests();
     _lastSpoken.clear();
+    _lastScene = null;
     return _interrupt();
   }
 
@@ -282,7 +307,7 @@ final class _SpeechRequest {
   final String id;
   final String text;
   final SpeechPriority priority;
-  final SuppressionKey? suppressionKey;
+  final SpeechSuppressionKey? suppressionKey;
   final accepted = Completer<bool>();
 
   void complete(bool value) {

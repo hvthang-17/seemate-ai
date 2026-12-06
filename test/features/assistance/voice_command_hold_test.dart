@@ -73,6 +73,7 @@ void main() {
     FakeVoiceCommandService voice, {
     bool accessible = false,
     bool expanded = false,
+    ThemeData? theme,
     FakeAssistancePreferencesRepository? preferences,
   }) async {
     final container = ProviderContainer(
@@ -88,6 +89,7 @@ void main() {
       UncontrolledProviderScope(
         container: container,
         child: MaterialApp(
+          theme: theme,
           locale: const Locale('vi'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
@@ -108,6 +110,43 @@ void main() {
     );
     await tester.pumpAndSettle();
     return container;
+  }
+
+  for (final brightness in Brightness.values) {
+    testWidgets('camera edge hold shows feedback in $brightness', (
+      tester,
+    ) async {
+      final voice = _ControlledVoice();
+      final theme = ThemeData(brightness: brightness);
+      await mount(tester, voice, expanded: true, theme: theme);
+      final button = find.byType(VoiceCommandButton);
+      final surface = find.descendant(
+        of: button,
+        matching: find.byType(AnimatedContainer),
+      );
+      Color borderColor() {
+        final decoration =
+            tester.widget<AnimatedContainer>(surface).decoration
+                as BoxDecoration;
+        return (decoration.border! as Border).top.color;
+      }
+
+      final edge = tester.getTopLeft(button) + const Offset(12, 12);
+      final gesture = await tester.startGesture(edge);
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(borderColor(), theme.colorScheme.primary);
+      expect(voice.starts, 0);
+
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump();
+      expect(borderColor(), theme.colorScheme.error);
+      expect(voice.starts, 1);
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(borderColor(), Colors.transparent);
+      expect(voice.finishes, 1);
+    });
   }
 
   testWidgets('hold records and release finishes once and dispatches result', (
@@ -174,6 +213,49 @@ void main() {
       AssistanceMode.textReading,
     );
   });
+
+  testWidgets(
+    'spoken appearance commands save and announce the selected appearance',
+    (tester) async {
+      final voice = FakeVoiceCommandService();
+      final preferences = FakeAssistancePreferencesRepository();
+      final container = await mount(
+        tester,
+        voice,
+        accessible: true,
+        preferences: preferences,
+      );
+      final speech =
+          container.read(speechCoordinatorProvider) as FakeSpeechCoordinator;
+      for (final (phrase, appearance, message) in [
+        (
+          'Chuyển sang giao diện sáng!',
+          AssistanceAppearance.light,
+          'Đã chuyển sang giao diện sáng.',
+        ),
+        (
+          'Giao diện tối',
+          AssistanceAppearance.dark,
+          'Đã chuyển sang giao diện tối.',
+        ),
+        (
+          'Đổi màu ứng dụng',
+          AssistanceAppearance.light,
+          'Đã chuyển sang giao diện sáng.',
+        ),
+      ]) {
+        voice.enqueueResult(CommandResult.parse(phrase, targetOnly: true));
+        await tester.tap(find.byTooltip('Bắt đầu nói lệnh'));
+        await tester.pumpAndSettle();
+        expect(preferences.current.appearance, appearance);
+        expect(speech.spokenUtterances.last, message);
+        expect(
+          container.read(assistanceNotifierProvider).mode,
+          AssistanceMode.idle,
+        );
+      }
+    },
+  );
 
   testWidgets(
     'spoken speed adjustment is applied and persisted for a new session',

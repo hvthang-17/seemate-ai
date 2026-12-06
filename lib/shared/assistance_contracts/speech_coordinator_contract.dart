@@ -1,20 +1,12 @@
+import 'package:flutter/foundation.dart' show listEquals;
+
 import 'object_detection_contract.dart';
 
 /// Priority of a speech request.
-enum SpeechPriority {
-  low,
-  normal,
-  high,
-  immediateStop,
-}
+enum SpeechPriority { low, normal, high, immediateStop }
 
 /// Status of the active speech playback.
-enum SpeechState {
-  idle,
-  speaking,
-  stopped,
-  error,
-}
+enum SpeechState { idle, speaking, stopped, error }
 
 /// Readiness information for the offline Vietnamese TTS engine.
 class VoiceReadiness {
@@ -33,12 +25,14 @@ class VoiceReadiness {
   final String locale;
 }
 
-/// Key used to suppress repeated duplicate announcements of the same object in the same zone.
-class SuppressionKey {
-  const SuppressionKey({
-    required this.objectKey,
-    required this.zone,
-  });
+/// Identifies automatic speech for duplicate suppression.
+sealed class SpeechSuppressionKey {
+  const SpeechSuppressionKey();
+}
+
+/// Suppresses repeated announcements of one target in the same zone.
+class SuppressionKey extends SpeechSuppressionKey {
+  const SuppressionKey({required this.objectKey, required this.zone});
 
   final ObjectKey objectKey;
   final HorizontalZone zone;
@@ -58,6 +52,27 @@ class SuppressionKey {
   String toString() => 'SuppressionKey(${objectKey.name}, ${zone.name})';
 }
 
+/// Compares the objects and zones in a frame regardless of confidence or order.
+final class DetectionSceneKey extends SpeechSuppressionKey {
+  DetectionSceneKey(Iterable<SuppressionKey> objects)
+    : _objects = objects.toList()
+        ..sort((a, b) {
+          final keyOrder = a.objectKey.index.compareTo(b.objectKey.index);
+          return keyOrder != 0
+              ? keyOrder
+              : a.zone.index.compareTo(b.zone.index);
+        });
+
+  final List<SuppressionKey> _objects;
+
+  @override
+  bool operator ==(Object other) =>
+      other is DetectionSceneKey && listEquals(_objects, other._objects);
+
+  @override
+  int get hashCode => Object.hashAll(_objects);
+}
+
 /// Contract for the single speech coordinator managing Vietnamese TTS and duplicate suppression.
 abstract interface class SpeechCoordinatorContract {
   /// Checks whether an offline Vietnamese voice is ready.
@@ -65,14 +80,17 @@ abstract interface class SpeechCoordinatorContract {
 
   /// Requests the coordinator to speak [text].
   ///
-  /// If [suppressionKey] is provided and the same key was spoken within the configured
-  /// suppression interval, this invocation returns `false` (suppressed) without speaking.
+  /// Target announcements use the configured suppression interval. A scene is
+  /// repeated only after a different scene is announced or playback is reset.
   /// If spoken successfully, returns `true`.
   Future<bool> speak(
     String text, {
     SpeechPriority priority = SpeechPriority.normal,
-    SuppressionKey? suppressionKey,
+    SpeechSuppressionKey? suppressionKey,
   });
+
+  /// Discards a queued object scene without interrupting active playback.
+  void clearPendingScene();
 
   /// Immediately invalidates queued requests and interrupts active playback.
   /// The future completes when the active playback has stopped.

@@ -3,6 +3,7 @@ import 'object_detection_contract.dart';
 /// Available assistance actions that can be triggered via speech or touch.
 enum AssistanceAction {
   recognizeObjects('Nhận diện đồ vật'),
+  analyzeOnline('Phân tích online'),
   findObject('Tìm đồ vật'),
   readText('Đọc văn bản'),
   recognizeBanknotes('Nhận diện tiền'),
@@ -16,6 +17,9 @@ enum AssistanceAction {
   decreaseSpeechRate('Đọc chậm hơn'),
   resetSpeechRate('Tốc độ mặc định'),
   querySpeechRate('Tốc độ hiện tại'),
+  useLightAppearance('Giao diện sáng'),
+  useDarkAppearance('Giao diện tối'),
+  toggleAppearance('Đổi màu ứng dụng'),
   help('Hướng dẫn');
 
   const AssistanceAction(this.vietnameseTitle);
@@ -29,6 +33,7 @@ class CommandResult {
     required this.isSupported,
     this.action,
     this.targetKey,
+    this.targetName,
     this.failureReason,
     this.failure,
   });
@@ -37,6 +42,7 @@ class CommandResult {
   final bool isSupported;
   final AssistanceAction? action;
   final ObjectKey? targetKey;
+  final String? targetName;
   final String? failureReason;
   final VoiceCommandFailure? failure;
 
@@ -45,13 +51,18 @@ class CommandResult {
     'nhận diện': AssistanceAction.recognizeObjects,
     'đồ vật': AssistanceAction.recognizeObjects,
     'xem phía trước': AssistanceAction.recognizeObjects,
+    'phân tích online': AssistanceAction.analyzeOnline,
+    'online': AssistanceAction.analyzeOnline,
+    'tìm': AssistanceAction.findObject,
     'tìm đồ vật': AssistanceAction.findObject,
     'tìm vật': AssistanceAction.findObject,
     'đọc văn bản': AssistanceAction.readText,
     'đọc chữ': AssistanceAction.readText,
+    'đọc': AssistanceAction.readText,
     'nhận diện tiền': AssistanceAction.recognizeBanknotes,
     'đọc mệnh giá': AssistanceAction.recognizeBanknotes,
     'đọc tiền': AssistanceAction.recognizeBanknotes,
+    'tiền': AssistanceAction.recognizeBanknotes,
     'đọc tiếp': AssistanceAction.continueReading,
     'nhắc lại': AssistanceAction.repeatReading,
     'im lặng': AssistanceAction.stopReading,
@@ -59,14 +70,27 @@ class CommandResult {
     'cài đặt': AssistanceAction.openSettings,
     'cài đặt tốc độ đọc': AssistanceAction.openSettings,
     'đọc nhanh hơn': AssistanceAction.increaseSpeechRate,
+    'nhanh hơn': AssistanceAction.increaseSpeechRate,
     'đọc chậm hơn': AssistanceAction.decreaseSpeechRate,
+    'chậm hơn': AssistanceAction.decreaseSpeechRate,
     'tốc độ mặc định': AssistanceAction.resetSpeechRate,
     'tốc độ hiện tại': AssistanceAction.querySpeechRate,
+    'giao diện sáng': AssistanceAction.useLightAppearance,
+    'sáng': AssistanceAction.useLightAppearance,
+    'chuyển sang giao diện sáng': AssistanceAction.useLightAppearance,
+    'giao diện tối': AssistanceAction.useDarkAppearance,
+    'tối': AssistanceAction.useDarkAppearance,
+    'chuyển sang giao diện tối': AssistanceAction.useDarkAppearance,
+    'đổi màu ứng dụng': AssistanceAction.toggleAppearance,
+    'đổi màu': AssistanceAction.toggleAppearance,
     'hướng dẫn': AssistanceAction.help,
     'tôi có thể nói gì': AssistanceAction.help,
     'tiếp tục đọc': AssistanceAction.continueReading,
+    'tiếp tục': AssistanceAction.continueReading,
     'nghe lại': AssistanceAction.repeatReading,
+    'đọc lại': AssistanceAction.repeatReading,
     'dừng đọc': AssistanceAction.stopReading,
+    'dừng': AssistanceAction.stopReading,
     'ngừng đọc': AssistanceAction.stopReading,
     'ngừng phát âm': AssistanceAction.stopReading,
     'chụp': AssistanceAction.captureText,
@@ -74,6 +98,12 @@ class CommandResult {
     'chụp và đọc văn bản': AssistanceAction.captureText,
     'quay lại': AssistanceAction.returnHome,
     'về màn hình chính': AssistanceAction.returnHome,
+  };
+
+  static const _removedCommands = {
+    'phân tích offline',
+    'phân tích lại',
+    'tìm bằng online',
   };
 
   static const _targetAliases = {
@@ -87,14 +117,14 @@ class CommandResult {
     'kéo': ObjectKey.scissors,
   };
 
-  /// Helper to parse raw Vietnamese transcript into an [AssistanceAction] and optional [ObjectKey].
-  static CommandResult parse(String transcript) {
-    final text = transcript
-        .toLowerCase()
+  /// Parses complete commands before interpreting a follow-up as a target name.
+  static CommandResult parse(String transcript, {bool targetOnly = false}) {
+    final phrase = transcript
         .trim()
         .replaceAll(RegExp(r'[.!?]+$'), '')
         .trim()
         .replaceAll(RegExp(r'\s+'), ' ');
+    final text = phrase.toLowerCase();
     if (text.isEmpty) {
       return const CommandResult(
         isUnderstood: false,
@@ -112,22 +142,19 @@ class CommandResult {
       );
     }
 
-    if (text.startsWith('tìm ')) {
-      final name = text.substring(4).replaceFirst(RegExp(r'^cái\s+'), '');
-      final targetKey = _findTarget(name);
-      if (targetKey != null) {
-        return CommandResult(
-          isUnderstood: true,
-          isSupported: true,
-          action: AssistanceAction.findObject,
-          targetKey: targetKey,
-        );
-      }
+    if ((text.startsWith('tìm ') || targetOnly) &&
+        !_removedCommands.contains(text)) {
+      final name = text.startsWith('tìm ') ? phrase.substring(4) : phrase;
+      final normalized = name.toLowerCase();
+      final key =
+          _findTarget(normalized) ??
+          _findTarget(normalized.replaceFirst(RegExp(r'^(cái|chiếc) '), ''));
       return CommandResult(
         isUnderstood: true,
-        isSupported: false,
+        isSupported: key != null,
         action: AssistanceAction.findObject,
-        failureReason: 'Vật thể này hiện chưa được hỗ trợ tìm kiếm',
+        targetKey: key,
+        targetName: name,
       );
     }
 

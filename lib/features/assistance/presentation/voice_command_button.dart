@@ -9,7 +9,10 @@ import '../../../core/camera/camera_session_controller.dart';
 import '../../../core/permissions/permission_service.dart';
 import '../../../shared/assistance_contracts/assistance_contracts.dart';
 import '../../../shared/i18n/i18n.dart';
-import '../../object_detection/domain/v1_detection_catalog.dart';
+import '../../online_detection/domain/online_detection.dart';
+import '../../online_detection/presentation/online_detection_provider.dart';
+import 'online_assistance_actions.dart';
+import '../domain/object_search_route.dart';
 import '../../banknote_recognition/presentation/banknote_recognition_provider.dart';
 import '../../banknote_recognition/presentation/banknote_description.dart';
 import '../domain/models/assistance_state.dart';
@@ -47,6 +50,7 @@ class _VoiceCommandButtonState extends ConsumerState<VoiceCommandButton> {
   bool _stopping = false;
   bool _processing = false;
   bool _awaitingTarget = false;
+  bool _holding = false;
 
   @override
   void initState() {
@@ -131,18 +135,22 @@ class _VoiceCommandButtonState extends ConsumerState<VoiceCommandButton> {
     }
 
     final colors = Theme.of(context).colorScheme;
-    final microphoneColor = _listening ? colors.error : colors.primary;
+    final engaged = _holding || (_request != null && !_processing);
+    final accent = _listening ? colors.error : colors.primary;
+    final microphoneColor = widget.overlay && engaged
+        ? (_listening ? colors.onError : colors.onPrimary)
+        : accent;
     final glyph = Icon(
       Icons.mic,
-      size: widget.overlay ? 64 : 30,
+      size: widget.overlay ? 74 : 30,
       color: microphoneColor,
     );
     final icon = widget.overlay
         ? DecoratedBox(
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: _listening ? colors.errorContainer : colors.surface,
-              border: Border.all(color: microphoneColor, width: 2),
+              color: engaged ? accent : colors.surface,
+              border: Border.all(color: accent, width: 2),
             ),
             child: Padding(padding: const EdgeInsets.all(10), child: glyph),
           )
@@ -184,20 +192,47 @@ class _VoiceCommandButtonState extends ConsumerState<VoiceCommandButton> {
               }
             },
             excludeFromSemantics: true,
+            onLongPressDown:
+                accessible || !widget.overlay || _processing || _stopping
+                ? null
+                : (_) => setState(() => _holding = true),
             onLongPressStart: accessible || _processing || _stopping
                 ? null
                 : (_) => unawaited(_listen(service)),
-            onLongPressEnd: accessible ? null : (_) => _finish(),
-            onLongPressCancel: accessible ? null : _cancel,
-            child: SizedBox(
+            onLongPressEnd: accessible
+                ? null
+                : (_) {
+                    _clearHold();
+                    _finish();
+                  },
+            onLongPressCancel: accessible
+                ? null
+                : () {
+                    _clearHold();
+                    _cancel();
+                  },
+            child: AnimatedContainer(
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 100),
               width: widget.expanded ? double.infinity : null,
               height: widget.expanded ? double.infinity : null,
+              decoration: widget.overlay && widget.expanded
+                  ? BoxDecoration(
+                      color: accent.withValues(alpha: engaged ? 0.16 : 0),
+                      border: Border.all(
+                        color: engaged ? accent : Colors.transparent,
+                        width: 4,
+                      ),
+                      borderRadius: BorderRadius.circular(16),
+                    )
+                  : null,
               child: Center(
                 child: ExcludeSemantics(
                   child: TextButton(
                     onPressed: accessible ? activate : null,
                     style: TextButton.styleFrom(
-                      minimumSize: Size.square(widget.overlay ? 112 : 64),
+                      minimumSize: Size.square(widget.overlay ? 120 : 64),
                       padding: const EdgeInsets.all(8),
                       backgroundColor: Colors.transparent,
                     ),
@@ -215,6 +250,10 @@ class _VoiceCommandButtonState extends ConsumerState<VoiceCommandButton> {
         ),
       ),
     );
+  }
+
+  void _clearHold() {
+    if (_holding) setState(() => _holding = false);
   }
 
   void _finish() {
