@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../shared/i18n/i18n.dart';
+import '../../../shared/widgets/camera_result_text.dart';
 import '../domain/banknote_recognition.dart';
 import 'banknote_description.dart';
 import 'banknote_recognition_provider.dart';
@@ -22,26 +23,13 @@ class BanknoteResultPanel extends ConsumerWidget {
             : l10n.banknoteEvalFailed,
       _ => l10n.banknoteEvalWaiting,
     };
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (voiceUnavailable)
-            Semantics(
-              liveRegion: true,
-              child: Text(l10n.offlineVoiceUnavailable),
-            ),
-          const SizedBox(height: 12),
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              message,
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-          ),
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        CameraResultText(message, liveRegion: true),
+        if (voiceUnavailable)
+          CameraResultText(l10n.offlineVoiceUnavailable, liveRegion: true),
+      ],
     );
   }
 }

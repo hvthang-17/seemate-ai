@@ -55,21 +55,23 @@ Chụp ảnh, Chụp và đọc văn bản and Về màn hình chính even where
 
 | Intent | Primary command | Accepted alternatives | Expected action |
 | --- | --- | --- | --- |
-| Object recognition | Nhận diện đồ vật | Đồ vật; Xem phía trước | Start continuous supported-object recognition. |
+| Object recognition | Nhận diện đồ vật | Nhận diện; Đồ vật; Xem phía trước | Start continuous supported-object recognition. |
 | Target search | Tìm + supported object name | Tìm cái + supported object name | Search for that supported target and announce relative position. |
-| Ask for search target | Tìm đồ vật | Tìm vật | Ask for a target; user holds the mic again to answer. Do not automatically start recording. |
-| OCR mode | Đọc chữ | Đọc văn bản | Enter OCR mode and give a short capture instruction. |
+| Ask for search target | Tìm đồ vật | Tìm; Tìm vật | Ask for a target; user holds the mic again to answer. Do not automatically start recording. |
+| OCR mode | Đọc chữ | Đọc; Đọc văn bản | Enter OCR mode and give a short capture instruction. |
 | OCR capture | Chụp | Chụp văn bản | Capture/read once in OCR mode; otherwise ask the user to select Đọc chữ first. |
-| Banknote recognition | Nhận diện tiền | Đọc tiền; Đọc mệnh giá | Scan one banknote continuously; announce stable denomination without repeated speech. |
-| Stop reading | Dừng đọc | Im lặng | Stop current TTS and suppress further automatic speech until resumed. |
-| Resume reading | Tiếp tục đọc | Đọc tiếp | Resume spoken feedback using current valid results; resuming OCR at an interrupted sentence is outside this task. |
-| Repeat | Nghe lại | Nhắc lại | Repeat a still-valid result; request a fresh scan if expired. |
+| Banknote recognition | Nhận diện tiền | Tiền; Đọc tiền; Đọc mệnh giá | Scan one banknote continuously; announce stable denomination without repeated speech. |
+| Stop reading | Dừng đọc | Dừng; Im lặng | Stop current TTS and suppress further automatic speech until resumed. |
+| Resume reading | Tiếp tục đọc | Tiếp tục; Đọc tiếp | Resume spoken feedback using current valid results; resuming OCR at an interrupted sentence is outside this task. |
+| Repeat | Nghe lại | Đọc lại; Nhắc lại | Repeat a still-valid result; request a fresh scan if expired. |
 | Help | Hướng dẫn | Tôi có thể nói gì | Speak a short list of commands appropriate to the current mode. |
 | Open settings | Cài đặt | Cài đặt tốc độ đọc | Open settings and announce current speed plus available adjustment commands. |
-| Increase speech rate | Đọc nhanh hơn | — | Increase by one supported step and speak a sample at the new rate. |
-| Decrease speech rate | Đọc chậm hơn | — | Decrease by one supported step and speak a sample at the new rate. |
+| Increase speech rate | Đọc nhanh hơn | Nhanh hơn | Increase by one supported step and speak a sample at the new rate. |
+| Decrease speech rate | Đọc chậm hơn | Chậm hơn | Decrease by one supported step and speak a sample at the new rate. |
 | Reset speech rate | Tốc độ mặc định | — | Restore the existing application's default speech rate. |
 | Query speech rate | Tốc độ hiện tại | — | Announce the current speed without changing it. |
+| Light/dark appearance | Giao diện sáng; Giao diện tối; Đổi màu ứng dụng | Sáng; Tối; Đổi màu | Apply, announce and save the selected theme. |
+| Online analysis | Phân tích online | Online | Request one new image when consent and network policy allow. |
 | Contextual back | Quay lại | Về màn hình chính (existing home alias) | Quay lại closes settings when open; on the assistance screen retain existing return-to-idle behavior. Preserve the home alias behavior. |
 
 Mode switching and speed commands are available from all four modes, without

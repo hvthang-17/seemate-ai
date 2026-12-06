@@ -10,10 +10,12 @@ class AssistanceModeMenu extends StatelessWidget {
     required this.onFind,
     required this.onRead,
     required this.onBanknote,
+    this.onOnline,
     this.selectedMode = AssistanceMode.idle,
   });
 
   final VoidCallback onRecognize;
+  final VoidCallback? onOnline;
   final VoidCallback onFind;
   final VoidCallback onRead;
   final VoidCallback onBanknote;
@@ -23,6 +25,45 @@ class AssistanceModeMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final colors = Theme.of(context).colorScheme;
+    final online = onOnline;
+
+    Widget modeButton(
+      AssistanceMode mode,
+      String label,
+      IconData icon,
+      VoidCallback onPressed,
+    ) {
+      final selected = selectedMode == mode;
+      return Semantics(
+        selected: selected,
+        child: OutlinedButton(
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size(48, 48),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            backgroundColor: selected
+                ? colors.primaryContainer
+                : colors.surfaceContainerLow,
+            foregroundColor: selected
+                ? colors.onPrimaryContainer
+                : colors.primary,
+            side: BorderSide(
+              color: selected ? colors.primary : colors.outline,
+              width: selected ? 2 : 1,
+            ),
+          ),
+          onPressed: onPressed,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ExcludeSemantics(child: Icon(icon, size: 18)),
+              const SizedBox(width: 6),
+              Flexible(child: Text(label, textAlign: TextAlign.center)),
+            ],
+          ),
+        ),
+      );
+    }
+
     final actions = [
       (
         AssistanceMode.objectRecognition,
@@ -62,46 +103,25 @@ class AssistanceModeMenu extends StatelessWidget {
                   for (var column = 0; column < 2; column++) ...[
                     if (column > 0) const SizedBox(width: 8),
                     Expanded(
-                      child: Builder(
-                        builder: (context) {
-                          final (mode, label, icon, callback) =
-                              actions[row * 2 + column];
-                          final selected = selectedMode == mode;
-                          return Semantics(
-                            selected: selected,
-                            child: OutlinedButton(
-                              style: OutlinedButton.styleFrom(
-                                minimumSize: const Size(48, 64),
-                                padding: const EdgeInsets.all(12),
-                                backgroundColor: selected
-                                    ? colors.primaryContainer
-                                    : colors.surfaceContainerLow,
-                                foregroundColor: selected
-                                    ? colors.onPrimaryContainer
-                                    : colors.primary,
-                                side: BorderSide(
-                                  color: selected
-                                      ? colors.primary
-                                      : colors.outline,
-                                  width: selected ? 2 : 1,
-                                ),
-                              ),
-                              onPressed: callback,
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  ExcludeSemantics(child: Icon(icon)),
-                                  const SizedBox(height: 4),
-                                  Text(label, textAlign: TextAlign.center),
-                                ],
-                              ),
-                            ),
-                          );
-                        },
+                      child: modeButton(
+                        actions[row * 2 + column].$1,
+                        actions[row * 2 + column].$2,
+                        actions[row * 2 + column].$3,
+                        actions[row * 2 + column].$4,
                       ),
                     ),
                   ],
                 ],
+              ),
+            ),
+          if (online != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: modeButton(
+                AssistanceMode.onlineDetection,
+                l10n.onlineAction,
+                Icons.cloud_outlined,
+                online,
               ),
             ),
         ],

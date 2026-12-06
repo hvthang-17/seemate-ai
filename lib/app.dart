@@ -18,7 +18,6 @@ import 'core/di/get_it.dart';
 import 'core/logger/logger.dart';
 import 'core/router/router.dart';
 import 'core/theme/theme.dart';
-import 'core/utils/utils.dart';
 import 'features/assistance/presentation/assistance_camera_providers.dart';
 import 'features/assistance/presentation/assistance_providers.dart';
 import 'features/assistance/presentation/first_use_guide.dart';
@@ -26,10 +25,12 @@ import 'features/object_detection/data/mediapipe_object_detector.dart';
 import 'features/banknote_recognition/data/onnx_banknote_recognizer.dart';
 import 'features/banknote_recognition/presentation/banknote_recognition_provider.dart';
 import 'features/settings/data/local_assistance_preferences_repository.dart';
+import 'features/settings/presentation/assistance_preferences_provider.dart';
 import 'features/speech/data/android_speech_coordinator.dart';
 import 'features/speech/data/android_voice_command_service.dart';
 import 'features/text_reading/data/ml_kit_text_reader.dart';
 import 'shared/i18n/generated/app_localizations.dart';
+import 'shared/assistance_contracts/assistance_preferences_contract.dart';
 
 Future<void> initializeFlutterApp() async {
   // 1. Flutter engine must be ready before any platform channel calls.
@@ -140,27 +141,16 @@ final class App extends StatelessWidget {
   Widget build(BuildContext context) => const AppView();
 }
 
-final class AppView extends StatefulWidget {
+final class AppView extends ConsumerWidget {
   const AppView({super.key});
 
   @override
-  State<AppView> createState() => AppViewState();
-
-  static AppViewState of(BuildContext context) =>
-      context.findAncestorStateOfType<AppViewState>()!;
-}
-
-final class AppViewState extends State<AppView> {
-  ThemeMode _themeMode = ThemeMode.light;
-
-  void setThemeMode(ThemeMode mode) {
-    safeSetState(() {
-      _themeMode = mode;
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final appearance = ref.watch(
+      assistancePreferencesProvider.select(
+        (prefs) => prefs.valueOrNull?.appearance,
+      ),
+    );
     return ScreenUtilInit(
       designSize: const Size(430, 932),
       minTextAdapt: true,
@@ -171,7 +161,9 @@ final class AppViewState extends State<AppView> {
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         routerConfig: AppRouter.routerConfig,
-        themeMode: _themeMode,
+        themeMode: appearance == AssistanceAppearance.light
+            ? ThemeMode.light
+            : ThemeMode.dark,
       ),
     );
   }

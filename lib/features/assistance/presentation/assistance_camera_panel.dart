@@ -10,6 +10,7 @@ import '../../../core/camera/flutter_camera_driver.dart';
 import '../../../core/permissions/permission_service.dart';
 import '../../../shared/assistance_contracts/frame_session_contract.dart';
 import '../../../shared/i18n/i18n.dart';
+import '../../../shared/widgets/camera_result_text.dart';
 import 'assistance_camera_providers.dart';
 
 class AssistanceCameraPanel extends ConsumerWidget {
@@ -19,11 +20,8 @@ class AssistanceCameraPanel extends ConsumerWidget {
     required this.child,
     this.header,
     this.overlay,
-    this.detectionResults,
     this.analyzeFrames = false,
-    this.quietStatus = false,
     this.onCaptureText,
-    this.textResults,
     this.isReadingText = false,
     this.onSuspend,
   });
@@ -32,11 +30,8 @@ class AssistanceCameraPanel extends ConsumerWidget {
   final Widget child;
   final Widget? header;
   final Widget? overlay;
-  final Widget? detectionResults;
   final bool analyzeFrames;
-  final bool quietStatus;
   final Future<void> Function(Future<CameraFrame?> Function())? onCaptureText;
-  final Widget? textResults;
   final bool isReadingText;
   final VoidCallback? onSuspend;
 
@@ -44,7 +39,10 @@ class AssistanceCameraPanel extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(cameraSessionProvider);
     if (session == null) {
-      return _CameraPanelLayout(overlay: overlay, results: child);
+      return _CameraPanelLayout(
+        overlay: overlay,
+        results: _CameraResultList(children: [?header, child]),
+      );
     }
     final driver = ref.watch(cameraDriverProvider);
     return _CameraView(
@@ -55,11 +53,8 @@ class AssistanceCameraPanel extends ConsumerWidget {
       permission: ref.watch(cameraPermissionProvider),
       header: header,
       overlay: overlay,
-      detectionResults: detectionResults,
       analyzeFrames: analyzeFrames,
-      quietStatus: quietStatus,
       onCaptureText: onCaptureText,
-      textResults: textResults,
       isReadingText: isReadingText,
       onSuspend: onSuspend,
       child: child,
@@ -77,11 +72,8 @@ class _CameraView extends StatefulWidget {
     required this.header,
     required this.overlay,
     required this.child,
-    required this.detectionResults,
     required this.analyzeFrames,
-    required this.quietStatus,
     required this.onCaptureText,
-    required this.textResults,
     required this.isReadingText,
     required this.onSuspend,
   });
@@ -93,11 +85,8 @@ class _CameraView extends StatefulWidget {
   final Widget? header;
   final Widget? overlay;
   final Widget child;
-  final Widget? detectionResults;
   final bool analyzeFrames;
-  final bool quietStatus;
   final Future<void> Function(Future<CameraFrame?> Function())? onCaptureText;
-  final Widget? textResults;
   final bool isReadingText;
   final VoidCallback? onSuspend;
 
@@ -187,7 +176,10 @@ class _CameraViewState extends State<_CameraView> {
   @override
   Widget build(BuildContext context) {
     if (!widget.active) {
-      return _CameraPanelLayout(overlay: widget.overlay, results: widget.child);
+      return _CameraPanelLayout(
+        overlay: widget.overlay,
+        results: _CameraResultList(children: [?widget.header, widget.child]),
+      );
     }
     return StreamBuilder<CameraSessionStatus>(
       stream: widget.session.statusStream,
@@ -201,9 +193,20 @@ class _CameraViewState extends State<_CameraView> {
         }
         return ValueListenableBuilder<CameraValue>(
           valueListenable: preview,
-          builder: (context, value, child) => value.hasError
-              ? _content(context, CameraSessionStatus.error)
-              : _content(context, status, preview: child),
+          builder: (context, value, child) {
+            if (value.hasError) {
+              return _content(context, CameraSessionStatus.error);
+            }
+            final size = value.previewSize;
+            return _content(
+              context,
+              status,
+              // Bound only the width so CameraPreview sets the oriented height.
+              preview: size == null || !value.isInitialized
+                  ? null
+                  : SizedBox(width: size.width, child: child),
+            );
+          },
           child: CameraPreview(preview),
         );
       },
@@ -219,15 +222,15 @@ class _CameraViewState extends State<_CameraView> {
     final failure = widget.session.failure;
     final permanentlyDenied =
         failure is CameraPermissionDeniedFailure && failure.isPermanentlyDenied;
+    final cameraReady =
+        status == CameraSessionStatus.previewing ||
+        status == CameraSessionStatus.streaming;
     final captureText = status == CameraSessionStatus.previewing
         ? widget.onCaptureText
         : null;
     final message = switch (status) {
       CameraSessionStatus.initializing => l10n.cameraOpening,
-      CameraSessionStatus.previewing =>
-        widget.detectionResults == null
-            ? l10n.cameraPreviewReady
-            : l10n.cameraDetectionReady,
+      CameraSessionStatus.previewing => l10n.cameraPreviewReady,
       CameraSessionStatus.streaming => l10n.cameraDetectionReady,
       CameraSessionStatus.permissionDenied =>
         permanentlyDenied
@@ -239,18 +242,12 @@ class _CameraViewState extends State<_CameraView> {
     return _CameraPanelLayout(
       preview: preview,
       overlay: widget.overlay,
-      results: ListView(
-        padding: const EdgeInsets.all(16),
+      results: _CameraResultList(
         children: [
-          if (widget.header case final header?)
-            Padding(padding: const EdgeInsets.only(bottom: 12), child: header),
-          if (!widget.quietStatus ||
-              status != CameraSessionStatus.previewing &&
-                  status != CameraSessionStatus.streaming)
-            Semantics(liveRegion: true, child: Text(message)),
+          ?widget.header,
           if (captureText != null)
             Padding(
-              padding: const EdgeInsets.only(top: 12),
+              padding: const EdgeInsets.only(bottom: 8),
               child: FilledButton.icon(
                 style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
                 onPressed: widget.isReadingText
@@ -262,11 +259,9 @@ class _CameraViewState extends State<_CameraView> {
                 label: Text(l10n.captureText),
               ),
             ),
-          if ((status == CameraSessionStatus.streaming ||
-                  status == CameraSessionStatus.previewing) &&
-              widget.detectionResults != null)
-            widget.detectionResults!,
-          if (captureText != null) ?widget.textResults,
+          if (!cameraReady || widget.header == null)
+            CameraResultText(message, liveRegion: true),
+          if (cameraReady) widget.child,
           if (status == CameraSessionStatus.permissionDenied ||
               status == CameraSessionStatus.error)
             Padding(
@@ -285,6 +280,19 @@ class _CameraViewState extends State<_CameraView> {
   }
 }
 
+class _CameraResultList extends StatelessWidget {
+  const _CameraResultList({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => ListView(
+    key: const ValueKey('assistance-camera-results'),
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+    children: children,
+  );
+}
+
 /// The same viewport geometry is retained while modes and camera readiness change.
 class _CameraPanelLayout extends StatelessWidget {
   const _CameraPanelLayout({this.preview, this.overlay, required this.results});
@@ -296,7 +304,8 @@ class _CameraPanelLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final height = math.min(constraints.maxHeight * 0.65, 520.0);
+      final resultsHeight = math.min(constraints.maxHeight * 0.35, 96.0);
+      final height = math.max(0.0, constraints.maxHeight - resultsHeight - 8);
       return Column(
         children: [
           Padding(
@@ -314,11 +323,12 @@ class _CameraPanelLayout extends StatelessWidget {
                       color: preview == null
                           ? Theme.of(context).colorScheme.primaryContainer
                           : Colors.black,
-                      // CameraPreview owns the orientation-aware aspect ratio.
-                      // Center removes tight viewport sizing, preventing stretch.
                       child: preview == null
                           ? null
-                          : Center(child: ExcludeSemantics(child: preview!)),
+                          : FittedBox(
+                              fit: BoxFit.cover,
+                              child: ExcludeSemantics(child: preview!),
+                            ),
                     ),
                     if (overlay != null) Positioned.fill(child: overlay!),
                   ],
