@@ -24,7 +24,7 @@ Dự án phát triển từ **Flutter Agentic Starter** của tsnAnh, sử dụn
 
 ## Trạng thái dự án
 
-Mô tả được đối chiếu với mã nguồn ngày **06/12/2026**.
+Mô tả được đối chiếu với mã nguồn ngày **16/12/2026**. Các lần thử thiết bị và triển khai có ngày riêng trong hồ sơ đánh giá.
 
 | Hạng mục | Trạng thái |
 | --- | --- |
@@ -47,7 +47,7 @@ Các luồng AI trên thiết bị chạy độc lập với backend. Bản demo
 
 - Quét camera liên tục, lọc kết quả theo độ tin cậy và tính ổn định.
 - Hiển thị tên và độ tin cậy. Đọc các vật đã nhận diện ổn định theo thứ tự **trái → giữa → phải trong khung hình**.
-- Hạn chế lặp thông báo cùng vật/vị trí qua bộ điều phối giọng nói.
+- Chỉ đọc khi vật ổn định qua ít nhất 2 trong 3 khung hình đã xử lý. Hạn chế đọc lại khi tập hợp vật và vị trí không đổi.
 - Phạm vi hiện được ứng dụng công bố là **16 lớp**:
 
 | Nhóm | Đồ vật |
@@ -63,7 +63,7 @@ Danh mục thực tế nằm trong [v1_detection_catalog.dart](lib/features/obje
 ### 2. Tìm đồ vật
 
 - Chọn vật trong danh sách hoặc nói câu như **“Tìm chai nước”**.
-- Chỉ thông báo kết quả phù hợp với mục tiêu đã chọn.
+- Khi tìm trên máy, chỉ thông báo khi mục tiêu ổn định ở cùng vùng trong 3 khung hình đã xử lý liên tiếp. Xem [quy tắc ổn định](tasks/prd-seemate-ai.md#93-confidence-threshold-and-duplicate-suppression).
 - Hỗ trợ luồng hỏi tên vật: nói “Tìm vật”, nghe hướng dẫn rồi giữ micro để trả lời.
 - Tìm trong 16 lớp bằng model trên thiết bị. Trên bản có backend, mục tiêu ngoài danh mục có thể được tìm qua Gemini sau khi người dùng đồng ý và đủ điều kiện mạng.
 
@@ -86,7 +86,9 @@ Danh mục thực tế nằm trong [v1_detection_catalog.dart](lib/features/obje
 
 ### 5. Phân tích online
 
-- Nói hoặc chọn **Phân tích online** để gửi một JPEG mới cho mỗi yêu cầu. Mặc định tính năng tắt và chỉ gửi qua Wi-Fi sau khi được bật.
+- Mặc định **Phân tích online** tắt và **Chỉ Wi-Fi** bật. Nếu vừa đồng ý bật tính năng, hãy chọn hoặc nói lại lệnh. Hộp thoại chỉ lưu lựa chọn.
+- Bản có backend cho phép chọn **Tìm đồ vật → Nhập tên vật cần tìm**. Vật trong danh mục vẫn được tìm trên máy. Mỗi yêu cầu online được phép gửi một JPEG mới và tên vật nếu có.
+- Trong chế độ online, “Tiếp tục đọc” khi còn yêu cầu trước sẽ chụp và gửi ảnh mới sau khi kiểm tra lại điều kiện. “Nghe lại” chỉ nhắc cách yêu cầu lại.
 - Bản HTTPS demo dùng proxy Python trên Render, PostgreSQL cho bộ đếm hạn mức và Gemini 3.1 Flash Lite. [Deploy Render và build APK HTTPS](docs/evaluation/online/render-free-deployment.md)
 
 ### 6. Giọng nói, cài đặt và khả năng tiếp cận
@@ -95,7 +97,7 @@ Danh mục thực tế nằm trong [v1_detection_catalog.dart](lib/features/obje
 - Phát giọng đọc bằng Android TTS; kiểm tra giọng Việt ngoại tuyến sẵn có trên máy.
 - Cài đặt tốc độ **0,5–2,0×**, bước **0,1×**, mặc định **1,0×**.
 - Có điều chỉnh tốc độ bằng giọng nói hoặc nút/slider; lưu lựa chọn cục bộ.
-- Có bật/tắt phản hồi tự động và chỉnh khoảng hạn chế lặp thông báo đồ vật. Khoảng lặp mệnh giá 2 giây thuộc cấu hình ổn định tiền riêng.
+- Có bật/tắt phản hồi tự động và chỉnh khoảng hạn chế lặp khi tìm vật. Khoảng lặp mệnh giá 2 giây thuộc cấu hình ổn định tiền riêng.
 - Giao diện có bản địa hóa Việt/Anh, theme tối mặc định (đổi sang sáng trong Cài đặt hoặc qua micro), nhãn semantics, hỗ trợ tăng cỡ chữ và cách kích hoạt micro cho TalkBack. Vẫn còn một số chuỗi tiếng Việt trong code; chưa coi là bản địa hóa hoàn chỉnh.
 
 ## Cách sử dụng
@@ -172,6 +174,7 @@ flowchart TD
     STATE --> OBJ[MediaPipe: đồ vật / tìm vật]
     STATE --> OCR[ML Kit: văn bản]
     STATE --> MONEY[ONNX: mệnh giá]
+    STATE -->|Khi được phép| ONLINE[Ảnh JPEG qua proxy tới Gemini]
     STATE --> SPEECH[Speech coordinator: Android TTS]
     STATE --> PREF[Preferences: lưu cài đặt]
 ```
@@ -192,6 +195,7 @@ seemate-ai/
 │   ├── features/
 │   │   ├── assistance/                  # Màn hình chung, lệnh nói, điều phối
 │   │   ├── object_detection/            # Adapter nhận diện đồ vật
+│   │   ├── online_detection/            # Chụp JPEG, kiểm tra quyền gửi và gọi proxy
 │   │   ├── banknote_recognition/        # Model, ổn định, nhận diện tiền
 │   │   ├── text_reading/                # OCR
 │   │   ├── speech/                      # STT/TTS Android
@@ -343,13 +347,14 @@ Ví dụ các nhóm kiểm tra liên quan đến luồng chính:
 ```powershell
 flutter test test/features/assistance
 flutter test test/features/banknote_recognition
+flutter test test/features/online_detection
 flutter test test/features/settings
 flutter test test/features/speech
 ```
 
 Bộ test có kiểm tra parser lệnh, adapter, trạng thái/lifecycle, camera, độ ổn định tiền, lưu cài đặt, thao tác giữ–thả, TalkBack semantics và layout. Các test không thay thế việc thử phần cứng hoặc đánh giá với người khiếm thị.
 
-[Workflow CI](.github/workflows/dart.yml) hiện chạy trên push/PR vào `development` hoặc `main`, và tag `v1.*`; cài Flutter 3.47.1/JDK 17, sinh mã, chạy `dart analyze`, `flutter test` rồi build staging. CI không đóng gói các tài nguyên model nội bộ ở máy phát triển và không thay thế kiểm thử thiết bị.
+[Workflow CI](.github/workflows/dart.yml) khai báo Flutter 3.47.1, JDK 17, sinh mã, `dart analyze`, `flutter test` và build APK staging. **Cả `push` và `pull_request` trong `on:` đều đang bị chú thích**, kể cả bộ lọc tag `v1.*`. Hiện không có sự kiện kích hoạt workflow. Chạy kiểm tra cục bộ và dùng bản tích hợp có model để thử trên Android.
 
 Khi thử Android thật, cần ghi nhận:
 
@@ -367,9 +372,9 @@ Xem [quy trình đánh giá](docs/evaluation-protocol.md) và [task cải tiến
 - Luồng AI cốt lõi xử lý tại thiết bị; không tự chuyển sang Gemini hoặc cloud STT.
 - Chỉ các yêu cầu phân tích hoặc tìm vật online do người dùng chủ động yêu cầu mới gửi một JPEG và tên mục tiêu nếu có. Proxy chuyển yêu cầu tới Gemini. PostgreSQL lưu thời điểm tính hạn mức.
 - Frame và âm thanh được xử lý trong bộ nhớ; không thiết kế lưu lịch sử ảnh, văn bản OCR hoặc bản ghi âm để đồng bộ.
-- Preferences lưu cục bộ gồm tốc độ, phản hồi giọng nói, khoảng hạn chế lặp và trạng thái hướng dẫn.
+- Ứng dụng lưu cục bộ tốc độ đọc, phản hồi giọng nói, khoảng hạn chế lặp, ngưỡng nhận diện, ranh giới vùng, giao diện sáng/tối, trạng thái hướng dẫn và tùy chọn online/chỉ Wi-Fi.
 - Bootstrap dùng analytics composite rỗng, không khởi tạo Firebase/PostHog telemetry. Sự tồn tại của package/hạ tầng mạng không có nghĩa đang gửi dữ liệu nhận diện.
-- Bản đánh giá có model dùng manifest release loại quyền INTERNET. Vẫn cần kiểm chứng hành vi bằng kiểm tra thiết bị/lưu lượng, không chỉ dựa vào cấu hình.
+- [Gradle](android/app/build.gradle) chọn manifest theo bản build. Bản tích hợp offline loại quyền `INTERNET`. Bản LAN và HTTPS dùng manifest riêng có quyền mạng. Vẫn cần kiểm tra lưu lượng trên thiết bị.
 
 ## Hạn chế hiện tại
 
@@ -379,7 +384,7 @@ Xem [quy trình đánh giá](docs/evaluation-protocol.md) và [task cải tiến
 - Nhận diện tiền chưa có bằng chứng nghiệm thu đầy đủ 9 mệnh giá/hai mặt và tập cảnh âm tính; không suy ra chất lượng từ test tensor hoặc xác nhận một lần nhận diện thành công.
 - TalkBack, cử chỉ, vùng chạm và tỷ lệ preview bản UX mới cần được thử lại trên thiết bị thật và với người dùng mục tiêu.
 - iOS/web/desktop có hạ tầng Flutter nhưng chưa là các bản sản phẩm có cùng khả năng Android.
-- Model và runtime cần chuẩn bị riêng. Demo online giới hạn toàn dịch vụ ở 12 lượt/phút, 300 lượt/ngày và 3 yêu cầu đồng thời. Endpoint demo công khai và Render Free có thời gian khởi động lại khi rảnh.
+- Model và runtime cần chuẩn bị riêng. Demo online giới hạn toàn dịch vụ ở 12 lượt/phút, 300 lượt/ngày và tối đa 3 yêu cầu đồng thời trên mỗi tiến trình. Endpoint demo công khai và Render Free có thời gian khởi động lại khi rảnh.
 
 ## Tài liệu và phát triển tiếp
 

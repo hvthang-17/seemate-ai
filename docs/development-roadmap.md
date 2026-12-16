@@ -2,9 +2,8 @@
 
 ## Scope and status
 
-As of 2026-11-08, SeeMate AI is in the foundation stage. This roadmap plans
-delivery of the Android assistive MVP; it does not mark product flows or
-acceptance results as complete. The [PDR](project-overview-pdr.md) defines
+As of 2026-12-16 the Android flows are integrated for internal evaluation.
+Open milestones below track outstanding acceptance evidence. The [PDR](project-overview-pdr.md) defines
 scope, the [PRD](../tasks/prd-seemate-ai.md) defines requirements and acceptance,
 and the [codebase summary](codebase-summary.md) records current implementation.
 
@@ -25,13 +24,14 @@ the protocol does not complete any MVP milestone; execution remains pending.
   localization, theme, and Widgetbook infrastructure exists.
 - [x] Provider, service, widget, and setup test sources exist. This records their
   presence, not a claim that tests have run or passed for the MVP.
-- [x] CI includes analysis and a release-mode staging APK build. Its test step
-  is currently commented out; signed distribution is not established here.
+- [x] The [workflow](../.github/workflows/dart.yml) defines analysis, `flutter test`
+  and a staging APK build. All event triggers are commented out.
 
-The package and Android identity still belong to the starter. Camera, model
-inference, OCR, speech, Vietnamese UI, and product accessibility validation are
-pending. Existing Firebase/analytics initialization must be changed before the
-MVP can meet its telemetry policy.
+The package and Android ID retain the starter identifiers. [App initialization](../lib/app.dart)
+wires Android adapters and an empty analytics composite. The [object baseline](evaluation/object_detection/v1-realme-5i-baseline.md)
+and [speech trials](evaluation/text_speech/n3-03-voice-commands.md) cover specific builds.
+Full model coverage, traffic checks, Vietnamese OCR accuracy and accessibility
+on target devices still need evidence.
 
 ## MVP milestones
 
@@ -113,11 +113,12 @@ MVP can meet its telemetry policy.
 - [ ] **Outputs:** reproducible acceptance scenes, device/resource/version matrix,
   network audit, per-class detection/OCR results, latency and 15-minute session
   measurements, and per-task user/accessibility evaluation reports. Enable the
-  CI test step and retain analysis plus staging APK build checks.
+  workflow triggers and verify analysis, tests and the staging APK build.
 - **Complete when:** milestones 1–5 are integrated; installed-resource flows pass
   airplane-mode checks on the physical-device matrix, with any unavailable
-  profile recorded as a coverage gap. Verify telemetry is disabled and no
-  camera/OCR/speech content is logged or transmitted. Relevant automated checks
+  profile recorded as a coverage gap. Verify telemetry is disabled and local
+  flows never log or upload camera, OCR or speech content. Evaluate opt-in
+  online requests separately. Relevant automated checks
   pass; measured results meet section 8 and the thresholds agreed after the
   pilot. Complete the 5–8-target-user pilot, fixes, and a confirmation round with
   its sample size recorded in advance. Report absolute task completions and
@@ -133,16 +134,21 @@ them only after an explicit product requirement and aligned PDR/PRD change.
 Existing starter infrastructure is not a reason to expand the product scope.
 
 Follow [code standards](code-standards.md) and the
-[current/target architecture](system-architecture.md): Riverpod owns feature
+[system architecture](system-architecture.md): Riverpod owns feature
 state, GetIt/Injectable composes dependencies, and router/widget boundaries own
 navigation and one-shot UI effects.
 
-## Planned extension: Vietnamese banknote recognition
+## Vietnamese banknote recognition
 
-Selected model: [YOLO26 Vietnamese Money](https://huggingface.co/DangKhoa09/yolo26-vietnamese-money/tree/main), initially evaluate `best.onnx`; `best.pt` is for reference/export. Scope: one note, nine denominations, continuous offline scanning with Vietnamese speech and duplicate suppression. M02 structural audit and M05 domain are implemented; M03/M06 Android spike and M07 temporal logic are in progress. Full UI/voice and quality acceptance remain pending. Licensing metadata conflict and shared ONNX native library with Sherpa are unresolved integration points; no candidate-selection task remains. See [feature plan](../tasks/prd-vietnamese-banknote-recognition.md).
+The [internal build](evaluation/banknote/integrated-test.md) includes the camera,
+YOLO26 recognition for nine denominations, shared ONNX runtime, UI and voice
+commands. [Tasks I01–I07](../tasks/prd-vietnamese-banknote-recognition.md#106-checklist-thực-hiện-còn-lại)
+cover integration and automated checks. I08 still requires device results for
+both sides of each denomination. I09 covers quality, licensing and runtime notices.
 
-## Banknote integration backlog
+## Online object analysis and search
 
-User requested a main-app integration plan after successful camera trial. Tasks I01–I09 in [feature plan section10](../tasks/prd-vietnamese-banknote-recognition.md#10-kế-hoạch-tích-hợp-vào-seemate-chính--2026-11-30) cover gated internal build, shared runtime, mode/state, single camera consumer, UI, commands, regression and acceptance. These tasks are planned, not complete. Production licensing/quality gates remain open.
-
-Banknote I01–I06 internal integration source implemented. I07 verification recorded in integrated-test report; I08 physical regression of integrated APK and I09 release gates remain open. Do not equate the earlier isolated camera confirmation with acceptance of this integrated build.
+Configured builds can send a fresh image and optional target to the Gemini proxy
+with consent. [ON10](evaluation/online/render-free-deployment.md) records a sample
+HTTPS response and APK build. [ON11](../tasks/tasks-online-object-detection.md)
+still needs Android checks outside the LAN, network changes and accessibility.

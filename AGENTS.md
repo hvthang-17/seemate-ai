@@ -7,8 +7,8 @@ and other coding agents. Explicit user instructions take precedence.
 
 **Product:** SeeMate AI
 **Type:** Flutter/Dart
-**Purpose:** Android assistance for blind and low-vision Vietnamese-speaking users: object recognition/search, relative position, and OCR with spoken feedback.
-**Current stage:** Android assistance flows for camera object recognition/search, OCR, TTS, and offline voice commands are implemented; model-enabled builds and physical-device validation remain required. The city-loading demo has been removed.
+**Purpose:** Android assistance for blind and low-vision Vietnamese-speaking users: object recognition/search, relative position, OCR, banknote recognition and spoken feedback.
+**Current stage:** Android supports camera recognition/search, OCR, banknotes, TTS and offline voice commands with the required resources. Configured builds also offer opt-in online object analysis/search. Physical-device acceptance remains open.
 **Origin:** Flutter Agentic Starter. Current Dart package: `flutter_agentic_starter`; Android namespace/application ID: `dev.example.flutteragenticstarter`; Android app label: `SeeMate AI`. The launcher rename does not change the package identifiers.
 
 ## Sources of Truth
@@ -109,8 +109,8 @@ Generate only when relevant sources change: `flutter gen-l10n` for ARB changes;
 `dart run build_runner build --delete-conflicting-outputs` for DI/model annotations.
 Use focused tests from the quick start, then the required app-code baseline.
 For documentation-only changes, check links, commands, examples, and consistency.
-Report physical-device checks not performed as unverified; do not claim CI runs
-tests while its `flutter test` step remains commented out.
+Report physical-device checks not performed as unverified. The CI workflow includes
+`flutter test`, but all event triggers are commented out. Report local checks separately.
 
 ## Documentation
 

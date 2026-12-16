@@ -21,7 +21,7 @@
 | Quyền camera | Từ chối quyền, rồi mở cài đặt và cấp lại | Có hướng dẫn khi bị từ chối, preview mở lại sau khi cấp |
 | Đổi chế độ | Nhận diện → Đọc văn bản → Tìm đồ vật | Preview mở theo chế độ, kết quả cũ không phát sau khi đổi |
 | OCR tiếng Việt | Hướng camera vào chữ in rõ dấu và bấm Chụp và đọc văn bản | Văn bản xuất hiện và có giọng đọc khi máy đã cài giọng ngoại tuyến |
-| Dừng đọc | Bấm khi đang phát đoạn OCR dài, rồi chủ động chụp lại | Giọng dừng, yêu cầu cũ không phát lại, lần chụp mới vẫn dùng được |
+| Dừng đọc | Chạm nhanh khung camera hoặc dùng thao tác Dừng đọc của TalkBack khi đang phát đoạn OCR dài, rồi chủ động chụp lại | Giọng dừng, yêu cầu cũ không phát lại, lần chụp mới vẫn dùng được |
 | Ngoại tuyến | Bật chế độ máy bay và tắt Wi-Fi, lặp lại nhận diện và OCR | Model chạy tại chỗ. Nếu thiếu giọng vi-VN ngoại tuyến, app vẫn hiển thị văn bản và hướng dẫn cài giọng |
 
 Ghi SHA-256 của APK, Android, engine/giọng đã chọn và kết quả từng ca.

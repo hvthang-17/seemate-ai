@@ -2,7 +2,7 @@
 
 Tài liệu giao việc chi tiết cho N3, đọc cùng [kế hoạch nhóm](team-work-plan.md),
 [PRD](../tasks/prd-seemate-ai.md) và [quy trình đánh giá](evaluation-protocol.md).
-Các tên lớp/file bên dưới thuộc kế hoạch thiết kế tại G0. Cấu hình đang thử
+Phần phân công dựa trên kế hoạch G0. Cấu hình từng thử
 trên máy thật được ghi trong [báo cáo bản tích hợp](evaluation/text_speech/n3-integrated-realme-5i.md)
 và [hướng dẫn kiểm thử lệnh](evaluation/text_speech/n3-03-voice-commands.md).
 
@@ -67,23 +67,17 @@ Không log text OCR, transcript giọng nói, raw audio hoặc ảnh. Raw OCR ou
 dữ liệu chức năng để hiển thị/đọc trong phiên, không phải localization template
 và không phải lịch sử được phép lưu.
 
-### Cây file dự kiến
+### Mã và bài kiểm thử hiện có
 
-G0 chốt tên chính thức; không tạo tất cả file nếu một concern chưa cần tách.
-
-| Vị trí dự kiến | Trách nhiệm |
+| Vị trí | Trách nhiệm |
 | --- | --- |
-| `lib/features/text_reading/data/sources/mlkit_text_source.dart` | Gọi plugin OCR; không import widget/router |
-| `lib/features/text_reading/data/repositories/text_reading_repository_impl.dart` | Chuyển lỗi platform thành typed failure của contract |
-| `lib/features/text_reading/domain/use_cases/read_printed_text.dart` | Tác vụ một request OCR, tham chiếu contract chung thay vì định nghĩa lại |
-| `lib/core/speech/offline_tts_adapter.dart` | Plugin TTS, readiness, voice, callback, stop/dispose |
-| `lib/core/speech/speech_coordinator.dart` | Playback queue, interruption, suppression và loại request cũ |
-| `lib/core/speech/voice_command_adapter.dart` | Phiên STT chủ động, kết quả nhận dạng, lỗi/availability |
-| `lib/core/speech/vietnamese_command_parser.dart` | Câu lệnh/alias → enum và object key đã thống nhất |
-| `lib/features/settings/domain/` | Use case/validation settings, dùng contract/value type chung |
-| `lib/features/settings/data/` | Persistence adapter và repository implementation |
-| `test/features/text_reading/`, `test/core/speech/`, `test/features/settings/` | Tests cho source/domain của N3; không đặt widget test của settings UI tại đây |
-| `docs/evaluation/text_speech/` | Manifest, phương pháp và số liệu phi cá nhân; chưa có kết quả tại thời điểm lập kế hoạch |
+| `lib/features/text_reading/data/ml_kit_text_reader.dart` | Gửi một khung hình tới ML Kit trên Android và xử lý kết quả OCR |
+| `lib/features/speech/data/android_speech_coordinator.dart` | Phát, ngắt và hạn chế lặp TTS |
+| `lib/features/speech/data/android_voice_command_service.dart` | Quản lý phiên nhận lệnh ngoại tuyến |
+| `lib/shared/assistance_contracts/voice_command_contract.dart` | Phân tích lệnh và tên vật |
+| `lib/features/settings/data/` | Lưu tùy chọn cục bộ |
+| `test/features/text_reading/`, `test/features/speech/`, `test/features/settings/` | Kiểm thử OCR, giọng nói và cài đặt |
+| `docs/evaluation/text_speech/` | Báo cáo theo từng bản thử Android |
 
 Contract dùng chung do N1 giữ ở `lib/shared/assistance_contracts/`. Nếu thiếu field,
 N3 nêu use case, input/output, failure và test ảnh hưởng để N1 mở PR contract;
@@ -244,16 +238,15 @@ flutter analyze
 flutter test
 ```
 
-Sau khi các thư mục test dự kiến đã được tạo, có thể chạy focused tests:
+Có thể kiểm tra riêng từng nhóm bằng các lệnh sau.
 
 ```sh
 flutter test test/features/text_reading
-flutter test test/core/speech
+flutter test test/features/speech test/shared/assistance_contracts/voice_command_test.dart
 flutter test test/features/settings
 ```
 
-Các đường dẫn focused trên là kế hoạch, chưa tồn tại hiện tại; dùng đường dẫn
-thật sau G0, không ghi rằng đã chạy khi chưa có file. Dependency/platform task
+Dependency/platform task
 cần build staging theo cổng chung; N1 chịu wiring/DI registry cuối và sinh code
 từ annotation. N3 không commit generated ngoài quyền sở hữu để giải quyết lỗi.
 Task còn thiếu device checks giữ draft; module fake chưa tích hợp không được

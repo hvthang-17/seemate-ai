@@ -4,13 +4,13 @@
 
 SeeMate AI là ứng dụng Android hỗ trợ người khiếm thị và người có thị lực suy giảm nhận biết môi trường qua camera điện thoại và phản hồi giọng nói. Ứng dụng giúp người dùng chủ động hơn khi tìm vật dụng, đọc chữ trên giấy tờ hoặc nhãn sản phẩm, và biết vị trí tương đối của một vật trong khung hình.
 
-MVP tập trung vào ba luồng hỗ trợ: nhận diện đồ vật, đọc văn bản bằng OCR, và thông báo vị trí trái/giữa/phải. Các chức năng nhận diện cốt lõi được định hướng chạy trên thiết bị sau khi đã có mô hình và dữ liệu ngôn ngữ cần thiết; ảnh camera không được gửi lên máy chủ trong các luồng MVP.
+MVP tập trung vào nhận diện và tìm đồ vật, đọc văn bản bằng OCR và thông báo vị trí trái/giữa/phải. Các luồng cốt lõi xử lý trên thiết bị khi có đủ mô hình và dữ liệu ngôn ngữ. Hai phần mở rộng là nhận diện mệnh giá tiền Việt trên máy và phân tích đồ vật online theo yêu cầu.
 
 Tài liệu này là nguồn chuẩn cho tổng quan sản phẩm: vấn đề, người dùng mục tiêu, phạm vi MVP và giới hạn. [PRD SeeMate AI](../tasks/prd-seemate-ai.md) là nguồn chuẩn cho user story, yêu cầu chi tiết, tiêu chí nghiệm thu và chỉ số đánh giá; các mục tương ứng bên dưới chỉ là bản tóm tắt. Khi thay đổi phạm vi hoặc yêu cầu, phải cập nhật hai tài liệu cùng nhau và giải quyết rõ mọi mâu thuẫn trước khi triển khai phần bị ảnh hưởng.
 
 ## Trạng thái và cách đọc
 
-Dự án đã tích hợp camera, nhận diện/tìm đồ vật, OCR và điều khiển/phản hồi giọng nói trên Android. Ví dụ tải thành phố đã được gỡ bỏ; chưa có bằng chứng nghiệm thu đầy đủ MVP. Yêu cầu trong tài liệu này mô tả sản phẩm mục tiêu. Hiện trạng mã nguồn được ghi tại [Codebase summary](codebase-summary.md#implementation-status).
+Màn hình hỗ trợ Android có bốn chế độ trên thiết bị. Bản có cấu hình backend hiển thị thêm Phân tích online. Nhận diện đồ vật, tiền và lệnh nói ngoại tuyến cần các mô hình và thư viện tương ứng khi [đóng gói APK](../android/app/build.gradle). Các tiêu chí nghiệm thu bên dưới vẫn cần kiểm chứng. Xem [hiện trạng mã nguồn](codebase-summary.md#implementation-status).
 
 Các lựa chọn và bằng chứng kỹ thuật còn thiếu được theo dõi tập trung trong [sổ quyết định chưa chốt của PRD](../tasks/prd-seemate-ai.md#96-open-decisions-and-validation-gaps). Danh sách lớp đồ vật, cấu hình thử nghiệm và thiết bị mục tiêu bên dưới cần được xác nhận bằng mô hình, dữ liệu và benchmark thực tế.
 
@@ -33,11 +33,13 @@ SeeMate AI phục vụ chủ yếu người dùng nói tiếng Việt. Trải ng
 
 1. **Điều khiển và accessibility:** cung cấp các thao tác Nhận diện đồ vật, Tìm đồ vật, Đọc văn bản và Dừng đọc; hỗ trợ TalkBack, nhãn tiếng Việt, thứ tự focus rõ ràng và vùng chạm tối thiểu 48 x 48 dp.
 2. **Nhận diện đồ vật:** xử lý khung hình camera bằng mô hình TensorFlow Lite/LiteRT trên thiết bị; chỉ báo các lớp được hỗ trợ và vượt ngưỡng tin cậy.
-3. **Tìm đồ vật:** ánh xạ câu lệnh tiếng Việt được hỗ trợ, ví dụ “Tìm chai nước”, vào class ID của mô hình; chỉ thông báo thành công khi tìm thấy đúng đối tượng yêu cầu.
+3. **Tìm đồ vật:** ứng dụng ánh xạ lệnh tiếng Việt như “Tìm chai nước” sang khóa đối tượng trong [danh mục nhãn trên thiết bị](../lib/features/object_detection/domain/v1_detection_catalog.dart). Chỉ thông báo thành công khi tìm thấy đúng đối tượng yêu cầu.
 4. **Vị trí tương đối:** chia chiều ngang khung hình thành ba vùng trái, giữa và phải theo tâm bounding box; đây không phải phép đo khoảng cách.
-5. **Đọc văn bản:** dùng Google ML Kit Text Recognition theo cấu hình on-device để OCR, rồi đọc kết quả bằng Text-to-Speech tiếng Việt. Người dùng luôn có thể dừng phát âm thanh.
+5. **Đọc văn bản:** chọn “Đọc văn bản” để mở khung xem, rồi bấm nút chụp hoặc nói “Chụp”. ML Kit xử lý một khung hình trên máy và ứng dụng đọc kết quả bằng giọng Việt. “Tiếp tục đọc” đọc lại từ đầu nội dung OCR hiện có.
 6. **Xử lý không chắc chắn:** khi ảnh tối, mờ, lệch hoặc kết quả dưới ngưỡng, ứng dụng đưa hướng dẫn điều chỉnh thay vì khẳng định kết quả.
-7. **Ngoại tuyến và lưu cục bộ:** không yêu cầu tài khoản; chỉ lưu cục bộ các cài đặt như tốc độ đọc, âm lượng, ngôn ngữ, phản hồi âm thanh và cấu hình chống lặp.
+7. **Ngoại tuyến và lưu cục bộ:** không yêu cầu tài khoản. Ứng dụng lưu trên máy trạng thái hướng dẫn lần đầu và các tùy chọn như giao diện, tốc độ đọc, phản hồi giọng nói, khoảng chống lặp, cho phép online và chỉ dùng Wi-Fi.
+
+Vùng micro phủ khung camera. Chạm nhanh để dừng đọc và tạm ngưng phản hồi tự động mà không cần quyền ghi âm. Giữ đến khi máy rung, nói rồi thả để gửi lệnh. Với TalkBack, kích hoạt lần lượt để bắt đầu và kết thúc ghi âm, dùng thao tác “Dừng đọc” trong menu của micro để ngắt giọng. Xem [các thay đổi giao diện và lệnh nói](../tasks/tasks-seemate-ux-improvements.md).
 
 ## Phạm vi nhận diện và tìm vật v1
 
@@ -50,37 +52,35 @@ SeeMate AI phục vụ chủ yếu người dùng nói tiếng Việt. Trải ng
 | Thiết bị điện tử | Laptop, Keyboard, Mouse |
 | Vật dụng khác | Clock, Scissors, Umbrella |
 
-V1 giới hạn ở 16 lớp trên. Wallet, Keys và Bread được dời sang phiên bản sau và
-không có trong danh sách chọn mục tiêu. Yêu cầu trực tiếp tới detector cho các
-lớp này trả kết quả chưa hỗ trợ. Khi tích hợp giọng nói, ánh xạ dự kiến gồm
+Danh mục trên thiết bị giới hạn ở 16 lớp trên. Ví tiền, chìa khóa và bánh mì
+không có trong danh sách chọn mục tiêu. Bản có backend có thể tìm các vật
+ngoài danh mục qua yêu cầu online riêng. Ví dụ lệnh tìm trên máy gồm
 “Tìm chai nước” → `Bottle`, “Tìm điện thoại” → `Phone`, “Tìm quyển sách” →
 `Book` và “Tìm cái ghế” → `Chair`.
 
 ## Yêu cầu phi chức năng
 
 - **Khả năng tiếp cận:** mọi chức năng cốt lõi phải có phương án điều khiển cảm ứng khi Speech-to-Text ngoại tuyến không khả dụng; không dùng màu sắc làm kênh thông tin duy nhất.
-- **Riêng tư:** không log, lưu hoặc truyền khung hình camera trong các luồng MVP; không đồng bộ lịch sử hoặc cài đặt lên đám mây.
+- **Riêng tư:** các luồng cốt lõi không ghi log, lưu hoặc truyền khung hình camera. Không đồng bộ lịch sử hoặc cài đặt lên đám mây. Chỉ yêu cầu phân tích hoặc tìm vật online đã được cho phép mới được gửi ảnh theo quy định bên dưới.
 - **Hiệu năng tương tác:** xử lý khung hình bất đồng bộ và giới hạn tần suất inference để giao diện phản hồi được, âm thanh dễ nghe và không chồng lấn.
-- **Độ ổn định phản hồi:** cấu hình thử nghiệm ban đầu là ngưỡng confidence 0,50, ba frame ổn định và chống lặp trong 2 giây; các giá trị phải được benchmark trước khi chốt.
+- **Độ ổn định phản hồi:** ngưỡng tin cậy mặc định là 0,50. Nhận diện cần 2 lần thấy cùng vật trong tối đa 3 khung hình đã xử lý và hạn chế đọc lại cùng cảnh. Tìm vật cần 3 khung hình liên tiếp và chống lặp cùng vật/vùng trong 2 giây theo mặc định. Xem [cấu hình và yêu cầu đo kiểm](../tasks/prd-seemate-ai.md#93-confidence-threshold-and-duplicate-suppression).
 - **Thiết bị mục tiêu:** Android API 29+ (Android 10+), ARM64, RAM từ 4 GB, camera autofocus và đủ bộ nhớ cho ứng dụng/mô hình. Samsung, Xiaomi và OPPO là nhóm thiết bị kiểm thử đại diện; đây chưa phải cam kết tương thích.
 
-## Công nghệ và kiến trúc định hướng
+## Công nghệ và kiến trúc hiện tại
 
-- Flutter với Dart 3; Riverpod 2 là cơ chế quản lý state mục tiêu của SeeMate AI.
+- Flutter với Dart 3, Riverpod 2 quản lý trạng thái tính năng và GetIt/Injectable khởi tạo các phụ thuộc.
 - Camera Android để lấy khung hình sau khi được cấp quyền.
-- TensorFlow Lite/LiteRT cho nhận diện đồ vật on-device.
-- Google ML Kit Text Recognition cho OCR on-device.
-- Speech-to-Text cho lệnh thoại và Text-to-Speech cho phản hồi tiếng Việt.
-- SharedPreferences cho cài đặt cục bộ; SQLite/Drift chỉ được xem xét cho lịch sử cục bộ sau MVP.
-
-Repository được khởi tạo từ Flutter Agentic Starter và đã dùng Riverpod 2 cho presentation state. GetIt/Injectable chỉ đảm nhiệm dependency composition; không đưa Signals trở lại các feature mới.
+- EfficientDet-Lite0 dạng TensorFlow Lite qua MediaPipe Tasks Vision cho nhận diện đồ vật.
+- Google ML Kit Text Recognition với bộ nhận dạng Latin đóng gói trong APK cho OCR.
+- Zipformer qua Sherpa-ONNX cho lệnh thoại và Android TextToSpeech với giọng Việt ngoại tuyến cho phản hồi.
+- SharedPreferences cho cài đặt cục bộ.
 
 ## Giới hạn và ngoài phạm vi
 
 - Không đo khoảng cách, độ sâu, kích thước vật thể hoặc đưa ra lộ trình đi lại an toàn.
 - Không thay thế gậy trắng, chó dẫn đường, huấn luyện định hướng-di chuyển hoặc thiết bị hỗ trợ chuyên dụng.
 - Không bảo đảm phát hiện tất cả vật cản, đồ vật hoặc văn bản trong mọi điều kiện ánh sáng và góc camera.
-- Không có xử lý ảnh đám mây, tài khoản người dùng, đồng bộ đa thiết bị, lưu ảnh camera hoặc lịch sử nhận diện trong MVP.
+- Các luồng cốt lõi không xử lý ảnh trên đám mây. MVP không có tài khoản, đồng bộ đa thiết bị, lưu ảnh camera hoặc lịch sử nhận diện.
 - Không cam kết Speech-to-Text hoạt động ngoại tuyến trên mọi thiết bị Android.
 - Không nhận diện khuôn mặt, cảm xúc, xác thực tiền tệ, chẩn đoán y khoa hoặc đưa ra quyết định an toàn quan trọng.
 - Không phát hành iOS, web, desktop hoặc wearable trong MVP.
@@ -99,21 +99,14 @@ Phương pháp đo detection/OCR, bộ cảnh, thiết bị, độ trễ và quy
 
 Kiểm thử phải bao gồm object detection, OCR, lệnh thoại, Text-to-Speech, quyền camera, chế độ máy bay và TalkBack. Nếu mời người khiếm thị hoặc người có thị lực suy giảm tham gia, cần có sự đồng ý tự nguyện, giải thích mục đích, bảo vệ dữ liệu cá nhân và chỉ dùng các nhiệm vụ an toàn như tìm chai nước trên bàn, tìm điện thoại trong khung hình hoặc đọc nhãn sản phẩm. Không yêu cầu người tham gia thực hiện nhiệm vụ di chuyển nguy hiểm.
 
-## Đề xuất mở rộng: nhận diện mệnh giá tiền Việt
+## Nhận diện mệnh giá tiền Việt
 
-Người dùng đề nghị một tờ mỗi lần,9 mệnh giá1.000–500.000 đồng, camera tự quét và đọc tiếng Việt liên tục có chống lặp. Đã chọn [YOLO26 Vietnamese Money](https://huggingface.co/DangKhoa09/yolo26-vietnamese-money/tree/main), đã audit best.onnx và làm domain/adapter cùng spike Android offline riêng; chưa có chế độ tiền trong UI chính hoặc nghiệm thu chất lượng. Không kiểm tra tiền thật/giả hoặc cộng tổng. Chi tiết và task ở [đặc tả đề xuất](../tasks/prd-vietnamese-banknote-recognition.md). Đây là kế hoạch, chưa là chức năng hiện tại.
+[Bản đánh giá tích hợp](evaluation/banknote/integrated-test.md) dùng YOLO26 Vietnamese Money qua ONNX Runtime trên thiết bị. Chế độ Nhận diện tiền dùng chung camera và giọng đọc, xử lý một tờ mỗi lần với 9 mệnh giá từ 1.000 đến 500.000 đồng. Chỉ đọc lại cùng mệnh giá sau khoảng 2 giây khi khung hình mới vẫn xác nhận kết quả ổn định. Ứng dụng không đếm tờ, cộng tổng hoặc xác thực tiền thật/giả.
 
-Kế hoạch tích hợp chế độ tiền vào SeeMate chính nằm ở [PRD tiền mục10](../tasks/prd-vietnamese-banknote-recognition.md#10-kế-hoạch-tích-hợp-vào-seemate-chính--2026-11-30). Đề xuất bản tích hợp đánh giá nội bộ trước, release vẫn chờ giấy phép và chất lượng; app chính hiện chưa có mode tiền.
-
-Đã triển khai mode Nhận diện tiền trong UI chính cho bản đánh giá tích hợp nội bộ: một tờ, quét offline, giọng đọc chung, Dừng/Tiếp tục/Nghe lại và lệnh nói chính xác. Bản Test dùng package riêng, không đồng nghĩa đã nghiệm thu đủ9mệnhgiá hoặc được phát hành.
-
-Cải tiến theo thử thiết bị: vùng chạm micro phủ khung camera và thay nút Dừng đọc
-riêng; chạm để tạm dừng, giữ để nói, dùng Tiếp tục đọc hoặc chọn tác vụ để đọc tiếp.
-Khung xem giữ đúng tỷ lệ; chế độ tiền rút gọn nội dung và lặp mệnh giá theo khung
-hình ổn định hiện tại. Chi tiết tại [task cải tiến](../tasks/tasks-seemate-ux-improvements.md).
+Trước khi phát hành, cần kiểm chứng cả hai mặt của từng mệnh giá, các cảnh không có tiền và giấy phép phân phối mô hình, thư viện. Xem [đặc tả nhận diện tiền](../tasks/prd-vietnamese-banknote-recognition.md).
 
 ## Phân tích đồ vật online — 06/12/2026
 
-Đề xuất giữ Nhận diện đồ vật trên máy, thêm Phân tích online một ảnh qua backend Gemini và tự chọn local/online cho Tìm [tên vật] theo danh mục model. Chỉ gửi ảnh khi người dùng cho phép và đủ điều kiện mạng; không mở rộng sang OCR/tiền/STT. Đã thử trên LAN và xác minh proxy HTTPS trên Render Oregon với ảnh mẫu. Còn chờ nghiệm thu APK HTTPS ngoài LAN. Xem [task online](../tasks/tasks-online-object-detection.md).
+“Nhận diện đồ vật” luôn chạy trên máy. “Phân tích online” và “Tìm [tên vật]” ngoài danh mục 16 lớp dùng backend chuyển yêu cầu tới Gemini khi bản cài có cấu hình phù hợp. Đã thử LAN trên Android và xác minh proxy HTTPS trên Render Oregon với ảnh mẫu. Còn chờ [nghiệm thu APK HTTPS ngoài LAN](../tasks/tasks-online-object-detection.md#on11--đánh-giá-tài-liệu-và-bàn-giao).
 
-ON01 chốt mặc định tắt online và bật chỉ Wi-Fi. Sau khi đồng ý, mỗi hành động online chỉ gửi một JPEG mới qua backend, cùng tên vật nếu tìm kiếm. OCR, tiền, STT và telemetry nằm ngoài ngoại lệ. [Hợp đồng ON01](../tasks/tasks-online-object-detection.md#12-hợp-đồng-tích-hợp-on01).
+Mặc định tắt online và bật “Chỉ Wi-Fi”. Nếu vừa đồng ý qua hộp thoại, người dùng cần yêu cầu lại. Khi mạng đáp ứng cài đặt, mỗi yêu cầu chủ động gửi một ảnh JPEG mới và tên vật nếu tìm kiếm. “Tiếp tục đọc” trong chế độ online có thể tạo yêu cầu mới với ảnh mới. Không lưu ảnh, ghi log nội dung, đưa ảnh vào bộ nhớ đệm hoặc hàng đợi gửi lại. Ngoại lệ này không áp dụng cho OCR, tiền, giọng nói, khung hình nền hoặc dữ liệu đo lường. Xem [hợp đồng ON01](../tasks/tasks-online-object-detection.md#12-hợp-đồng-tích-hợp-on01).

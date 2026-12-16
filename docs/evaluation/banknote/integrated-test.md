@@ -1,8 +1,9 @@
 # SeeMate banknote integrated internal evaluation
 
 Status2026-11-30: main-app integration source implemented;147 full-suite tests plus one additional camera-routing regression passed, flutter analyze clean. APK build/inspection recorded below; physical acceptance remains pending.
-This build uses the main SeeMate entrypoint and four mode menu, unlike the
-separate banknote camera diagnostic. Model data stays on device.
+The offline script targets `lib/main_staging.dart` with the four local modes.
+The separate banknote camera diagnostic uses `lib/main_banknote_evaluation.dart`.
+For network variants see the [LAN](../online/lan-apk.md) and [HTTPS](../online/render-free-deployment.md) guides.
 
 ## Build
 
@@ -27,8 +28,9 @@ Normal builds retain the original package and label.
    repeatedly; no old result or speech after leaving a mode. One camera only.
 3. Banknotes: one note at a time, both faces, all nine denominations per
    [checklist](device-checklist.md). No counting or authenticity claim.
-4. Hold same note: no repeated speech each frame. Stop while speaking; it must
-   stay stopped. Continue builds fresh evidence. Repeat never reads stale value.
+4. With the current UI, hold the note still. A repeat after two seconds needs
+   fresh, stable frames. Tap the preview to pause speech. Say “Tiếp tục đọc” or
+   reselect the mode to scan again. Check that “Nghe lại” rejects stale results.
 5. Voice commands: nhận diện tiền, đọc mệnh giá, dừng đọc, tiếp tục đọc, nghe lại,
    quay lại. Test silence/out-of-list phrases and microphone denied. “Chụp” stays OCR-only.
 6. Switch to Settings: spoken feedback toggle applies on return. Missing local

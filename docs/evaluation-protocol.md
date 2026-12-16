@@ -158,8 +158,12 @@ as warm-up. Use monotonic timestamps within one clock domain.
 | Stable detection | First evaluable camera frame containing the target in the scripted scene | Actual onset of correct spoken feedback, including stability processing and audio scheduling |
 | Short-text OCR | Activation of Read text | Correct request's OCR result displayed; report wrong/empty output separately |
 | OCR spoken response | Activation of Read text | Actual onset of Vietnamese speech; report separately from the OCR display target |
-| Touch stop | Stop control activation | Audible TTS playback ceases |
+| Touch stop | Quick tap on the preview or the TalkBack Stop reading action | Audible TTS playback ceases |
 | Voice command | End of the user's utterance | Correct action starts; separately measure voice-stop audio cessation |
+
+Read text opens the preview. Record the separate **Chụp** (Capture) action too.
+Keep the end-to-end measurements above and report capture-to-display and
+capture-to-speech separately to exclude time spent framing the page.
 
 Do not equate an enqueued TTS request or plugin callback with audible onset or
 cessation without validation. Use a documented synthetic non-personal bench
@@ -184,11 +188,12 @@ from pilot evidence; a crash-free session alone is not a performance pass.
 
 Prepare the installed resources first and record setup downloads separately.
 Then restart in airplane mode with Wi-Fi/mobile data disabled and repeat detection,
-OCR, TTS, and touch controls. Test STT availability separately. Repeat with missing
+search, OCR, TTS and touch controls. For integrated builds, include the
+[banknote checks](evaluation/banknote/integrated-test.md). Test STT availability separately. Repeat with missing
 resources and denied/revoked permissions; expected outcomes are accessible guidance
 and usable alternatives, not cloud fallback.
 
-Also test with connectivity enabled using a documented capture method that can
+For local flows, also test with connectivity enabled using a documented capture method that can
 attribute requests to the app. Observe launch, recognition, stop, background/resume,
 and mode changes. Verify the PRD telemetry-disabled configuration and absence of
 camera/OCR/speech uploads and unexpected app requests. Airplane-mode success alone
@@ -196,6 +201,12 @@ does not prove no request was attempted; combine configuration/source review,
 request instrumentation, and traffic observations, documenting blind spots.
 Keep reports to counts, endpoints/categories, synthetic scene IDs, and timings;
 exclude sensitive payloads, tokens, participant audio, and personal documents.
+
+For [online builds](../tasks/tasks-online-object-detection.md), verify separately
+that disabled consent, a disallowed network or background activity cannot start
+an upload. Each allowed analysis or search action may send one fresh JPEG and
+an optional search target. Check cancellation, no queued retries and continued
+local handling of OCR, banknotes and speech.
 
 ## Target-user and accessibility procedure
 
@@ -241,12 +252,13 @@ Use one record per metric/device/condition/group with: requirement ID, protocol
 and manifest version, configuration, sample count/denominator, measured result,
 threshold and its status, pass/fail/not-evaluated, evidence location, limitations,
 and follow-up owner/action. Include a class-coverage table, unresolved defects,
-device gaps, and the frozen-threshold decision. No evidence files are claimed to
-exist yet; select their controlled storage location before execution.
+device gaps, and the frozen-threshold decision. Store acceptance evidence in a controlled location. Keep earlier
+[device trials](evaluation/text_speech/n3-integrated-realme-5i.md) separate from
+measurements under the final protocol.
 
 Keep non-personal numerical summaries in the project report; evaluation media
 and participant records follow the access/retention plan, not repository commits.
 Link evidence from PRD section 9.6 and close [roadmap milestones](development-roadmap.md)
-only when their exit criteria are met. Current CI provides generation, analysis,
-and a staging APK build, not physical-device or target-user validation; its test
-step is commented out. See [quick start](quick-start-guide.md) for commands.
+only when their exit criteria are met. The [workflow](../.github/workflows/dart.yml) defines
+code generation, analysis, `flutter test` and a staging APK build. Its event
+triggers are commented out. Record local checks and device results separately. See [quick start](quick-start-guide.md) for commands.

@@ -20,13 +20,14 @@ that a feature is implemented or validated. Record implementation changes in
 the codebase summary and keep proposed architecture distinct from current
 architecture.
 
-The Android app includes recognition, OCR and voice integrations. The inherited
-city demo has been removed; full MVP acceptance remains unverified. See the [implementation snapshot](codebase-summary.md#implementation-status)
+Android supports object recognition and search, OCR, banknotes and voice commands
+with the required local resources. Configured builds also offer opt-in online
+object analysis and search. Physical-device acceptance remains open. See the [implementation snapshot](codebase-summary.md#implementation-status)
 and the [open decisions register](../tasks/prd-seemate-ai.md#96-open-decisions-and-validation-gaps).
 
 ## Guides
 
-- [Kế hoạch phân tích đồ vật online](../tasks/tasks-online-object-detection.md): lệnh Phân tích online, tìm vật tự định tuyến, đã thử LAN và xác minh proxy HTTPS Oregon bằng ảnh mẫu.
+- [Phân tích đồ vật online](../tasks/tasks-online-object-detection.md): lệnh Phân tích online, tìm vật tự định tuyến, đã thử LAN và xác minh proxy HTTPS Oregon bằng ảnh mẫu.
 
 - [Deploy Render Free và build APK HTTPS](evaluation/online/render-free-deployment.md)
 - [Quick start](quick-start-guide.md)
@@ -36,7 +37,7 @@ and the [open decisions register](../tasks/prd-seemate-ai.md#96-open-decisions-a
 - [Codebase summary](codebase-summary.md)
 - [Project overview (PDR)](project-overview-pdr.md)
 - [Product requirements (PRD)](../tasks/prd-seemate-ai.md)
-- [Planned unified-screen UX and voice-command tasks](../tasks/tasks-seemate-ux-improvements.md): hold/release microphone, reading controls and speech-rate settings; not implementation evidence.
+- [Assistance UI and voice commands](../tasks/tasks-seemate-ux-improvements.md) covers the preview microphone, pause/resume, speech rate and remaining device checks.
 - [Development roadmap](development-roadmap.md)
 - [Three-person work plan](team-work-plan.md): file ownership, task dependencies, and push/review/merge gates.
 - Member guides: [N1 platform/UI](team-member-01-platform.md), [N2 detection](team-member-02-detection.md), [N3 OCR/speech](team-member-03-ocr-speech.md).
@@ -54,7 +55,7 @@ and the [open decisions register](../tasks/prd-seemate-ai.md#96-open-decisions-a
 
 Included skills: `flutter-agentic-starter`, `caveman`, and `frontend-design`.
 
-- [Đề xuất nhận diện mệnh giá tiền Việt](../tasks/prd-vietnamese-banknote-recognition.md): phạm vi, model YOLO26 Vietnamese Money đã chọn, task và tiêu chí pilot; có nền tảng đánh giá, UI/quality còn chờ.
+- [Banknote recognition](../tasks/prd-vietnamese-banknote-recognition.md) covers the integrated mode, model selection and remaining quality and licensing checks.
 
 - [Audit YOLO26 tiền Việt](evaluation/banknote/README.md): hash/mapping/tensor thực, smoke test và các gate chưa đạt.
 

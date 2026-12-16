@@ -6,11 +6,12 @@ stories, acceptance criteria, and success metrics. The
 keep its summaries aligned with this PRD when requirements change. Resolve
 conflicts explicitly before implementing affected behavior.
 
-Status as of 2026-11-08: foundation stage. The MVP flows described below are
-requirements for the target product, not completed features or measured
-results. See the [codebase summary](../docs/codebase-summary.md#implementation-status)
-for current implementation and section 9.6 for implementation decisions and
-remaining validation work.
+As of 2026-12-16, the Android app integrates object recognition and search,
+OCR, speech and local preferences. Banknote recognition and optional online
+object analysis are extensions described below. Available features depend on
+the models, runtime libraries and backend configuration packaged with each build.
+The checklists specify acceptance criteria. See the [codebase summary](../docs/codebase-summary.md#implementation-status)
+for implementation status and section 9.6 for remaining validation work.
 
 ## 1. Introduction / Overview
 
@@ -33,15 +34,15 @@ The MVP combines three AI-assisted flows in one accessible app: object detection
 **Description:** As a blind or low-vision user, I want to select a recognition mode with speech or an accessible control so that I can use the app without relying on precise visual touch targets.
 
 **Acceptance Criteria:**
-- [ ] The home screen exposes Object recognition, Find an object, Read text, and Stop reading as controls with Vietnamese accessibility labels.
+- [ ] The assistance screen exposes Object recognition, Find an object and Read text with Vietnamese accessibility labels. The microphone area provides Stop reading by touch and as a TalkBack action.
 - [ ] The app accepts the Vietnamese commands “Nhận diện đồ vật”, “Tìm [tên đồ vật]”, “Đọc văn bản”, “Dừng đọc”, “Chụp”, and “Quay lại”, or announces that it could not understand the command.
 - [ ] “Chụp” captures one frame for OCR in Read text mode. Outside that mode, the app asks the user to open Read text first.
-- [ ] “Quay lại” returns to the home mode chooser, cancels current assistance work, and closes the camera.
+- [ ] On the assistance screen, “Quay lại” returns to the idle mode chooser, cancels current work and closes the camera. In Settings, it closes Settings.
 - [ ] Every action has a touch alternative when speech recognition is unavailable.
 - [ ] Voice input uses user-initiated short command sessions; unavailable offline recognition never triggers an automatic cloud fallback.
 - [ ] Controls are reachable with Android TalkBack and have a minimum 48 x 48 dp touch target.
 - [ ] `flutter analyze` and relevant widget tests pass.
-- [ ] Verify in browser using dev-browser skill if a Flutter web build is enabled; otherwise verify on an Android emulator or physical device with TalkBack.
+- [ ] Verify on a physical Android device with TalkBack. Emulator checks supplement device tests.
 
 ### US-002: Recognize nearby objects
 **Description:** As a user, I want the app to identify supported objects in the camera view so that I can understand what is in front of me.
@@ -61,7 +62,7 @@ The MVP combines three AI-assisted flows in one accessible app: object detection
 - [ ] A command such as “Tìm chai nước” starts a search for the mapped supported object label.
 - [ ] While the target is absent, the app does not announce unrelated detections as a successful match.
 - [ ] When the target qualifies, the app announces its name and relative position.
-- [ ] If the requested object is unsupported, the app states this in Vietnamese and does not start a misleading search.
+- [ ] A target outside the local catalog must never start a misleading local search. Explain unavailability in Vietnamese or use the consent and network checks for the optional online search described below.
 - [ ] Repeated matching results within the configured suppression interval are not read again.
 - [ ] `flutter analyze` and unit tests for target matching and duplicate suppression pass.
 
@@ -79,14 +80,14 @@ The MVP combines three AI-assisted flows in one accessible app: object detection
 **Description:** As a user, I want the app to extract and read visible text so that I can access labels and documents.
 
 **Acceptance Criteria:**
-- [ ] “Đọc văn bản” captures one suitable image for on-demand OCR using the bundled Google ML Kit Text Recognition v2 Latin-script model.
+- [ ] “Đọc văn bản” opens the preview. The capture button or “Chụp” sends one frame to the bundled Google ML Kit Text Recognition v2 Latin-script model on the device.
 - [ ] The app displays the extracted text in a readable, selectable result area and passes it to Android Text-to-Speech in Vietnamese.
 - [ ] “Dừng đọc” immediately stops active Text-to-Speech playback.
 - [ ] The microphone touch area remains reachable during playback as the pause control; voice-stop behavior is checked with TTS and TalkBack active.
 - [ ] Empty or unusable OCR output produces a spoken suggestion to improve lighting, focus, framing, or distance.
 - [ ] The app does not claim verbatim accuracy when OCR confidence or quality is insufficient.
 - [ ] `flutter analyze` and OCR-state/widget tests pass.
-- [ ] Verify in browser using dev-browser skill if a Flutter web build is enabled; otherwise verify on an Android emulator or physical device.
+- [ ] Verify capture, Vietnamese output and speech interruption on a physical Android device.
 
 ### US-006: Operate core functions offline
 **Description:** As a user, I want the essential features to work without Internet so that I can use the app in more situations and keep camera content private.
@@ -97,7 +98,7 @@ The MVP combines three AI-assisted flows in one accessible app: object detection
 - [ ] The app shows a clear local-resource setup state when a required model or Vietnamese TTS voice is unavailable.
 - [ ] Object-detection and OCR models are bundled with the app; Vietnamese TTS uses an installed voice that does not require a network connection.
 - [ ] Speech-to-Text offline support is detected or documented as device-dependent; touch controls remain usable if it is unavailable.
-- [ ] No image frame is uploaded by an MVP recognition flow.
+- [ ] No image frame is uploaded by a core recognition flow. Only a separate, user-initiated online request with consent may send a fresh JPEG.
 - [ ] Offline verification steps are documented and executed on physical Android devices using the matrix in section 9.6; emulator checks are supplementary.
 
 ### US-007: Persist user preferences locally
@@ -113,8 +114,8 @@ The MVP combines three AI-assisted flows in one accessible app: object detection
 
 1. **FR-1:** The system must run on Android and provide a Vietnamese-first accessible interface.
 2. **FR-2:** The system must obtain camera frames only after Android camera permission is granted.
-3. **FR-3:** The system must support object-recognition, target-object search, OCR reading, and stop-reading modes through both accessible touch controls and the defined Vietnamese voice commands.
-4. **FR-4:** Object detection must use an on-device TensorFlow Lite/LiteRT model and only report supported labels mapped to the v1 classes in section 9.2.
+3. **FR-3:** The system must support object recognition, target search, OCR reading and the Stop reading action through both accessible touch controls and the defined Vietnamese voice commands.
+4. **FR-4:** Local object detection must use an on-device TensorFlow Lite/LiteRT model and only report supported labels mapped to the v1 classes in section 9.2.
 5. **FR-5:** The system must filter detections by a configurable confidence threshold before visual or spoken reporting.
 6. **FR-6:** The system must classify a reported detection as left, center, or right from its bounding-box center; it must not expose this value as a distance measurement.
 7. **FR-7:** In target-search mode, the system must announce success only for a detection mapped to the requested target.
@@ -134,11 +135,11 @@ The MVP combines three AI-assisted flows in one accessible app: object detection
 - Measuring exact distance, depth, object size, or safe walking paths.
 - Replacing white canes, guide dogs, orientation-and-mobility training, or dedicated safety equipment.
 - Guaranteeing detection of every object, obstacle, or Vietnamese text under all lighting and camera conditions.
-- Cloud image processing, image storage, user accounts, cross-device sync, or recognition-history synchronization.
+- Cloud image processing outside the [online object analysis and search exception](tasks-online-object-detection.md#12-hợp-đồng-tích-hợp-on01), image storage, user accounts, cross-device sync or recognition-history synchronization.
 - A guarantee that Speech-to-Text works offline on every Android device.
 - iOS, web, desktop, or wearable releases in the MVP.
 - Identifying people, faces, emotions, currency authenticity, medical information, or hazardous objects as safety-critical decisions.
-- Recognizing or searching for Wallet, Keys, and Bread. These classes are deferred beyond v1.
+- Recognizing or searching for Wallet, Keys and Bread with the local v1 detector.
 
 ## 6. Design Considerations
 
@@ -197,8 +198,8 @@ quality for the integrated build remain pending on physical Android devices.
 | Electronics | Laptop, Keyboard, Mouse |
 | Other items | Clock, Scissors, Umbrella |
 
-When voice commands are integrated, the initial Vietnamese target phrases map
-to application object keys as follows:
+The [command parser](../lib/shared/assistance_contracts/voice_command_contract.dart)
+maps Vietnamese target phrases to application object keys.
 
 | Vietnamese command | Application object key |
 | --- | --- |
@@ -207,29 +208,35 @@ to application object keys as follows:
 | Tìm quyển sách | Book |
 | Tìm cái ghế | Chair |
 
-Wallet, Keys, and Bread are deferred beyond v1 and excluded from the target
-picker. If the detector receives a request for a deferred class, it returns an
-unsupported-target result. Voice handling of requests such as “Tìm chìa khóa”
-remains pending integration and verification.
-
-The object-detection model recognizes only classes it was trained to recognize. A separate command parser maps supported Vietnamese phrases and synonyms to application object keys, which are mapped to actual model class IDs using the selected artifact's metadata/label file. The keys above are not numeric model IDs. This parser must not be represented as unrestricted Vietnamese language understanding.
+The [v1 catalog](../lib/features/object_detection/domain/v1_detection_catalog.dart)
+maps model label strings to these keys and supplies the 16 choices in the local
+picker. Wallet, Keys and Bread remain unsupported by the local detector.
+The [search router](../lib/features/assistance/domain/object_search_route.dart)
+requests a name for “Tìm vật”, uses local search for catalog matches and routes
+other names such as “chìa khóa” to the optional online handler. The same routing
+applies to typed names in configured builds. Voice commands use a defined
+vocabulary with an open search target.
 
 ### 9.3. Confidence Threshold and Duplicate Suppression
 
-The following values are initial test configuration, not proven optimal values:
+The initial pilot proposed three consecutive frames for both modes. The
+[current stability logic](../lib/features/object_detection/domain/detection_stability.dart)
+uses different rules for recognition and search. Record the tested configuration
+when benchmarking these defaults.
 
-| Parameter | Initial value |
-| --- | --- |
-| Confidence threshold | 0.50 |
-| Duplicate-suppression interval | 2 seconds |
-| Stable-detection requirement | 3 consecutive frames |
-| Spatial zones | Left, Center, Right |
+| Parameter | Object recognition | Target search |
+| --- | --- | --- |
+| Confidence threshold | 0.50 | 0.50 |
+| Tracking | Same class and zone, bounding-box IoU ≥0.50 | Same class and zone, bounding-box IoU ≥0.50 |
+| Stability | 2 observations within 3 processed frames | 3 consecutive processed frames |
+| Duplicate suppression | Suppress an unchanged scene of object/zone pairs | Suppress the same object/zone pair for 2 seconds by default |
+| Spatial zones | Left, Center, Right | Left, Center, Right |
 
-For a bottle detected across ten consecutive frames, the app must not speak ten announcements. Before speaking, it must validate confidence, confirm stability across the required frames, compare the result with the last announcement, and speak only when the object is new or its relative position changes significantly. The team must benchmark these parameters and adjust them using recorded representative scenes and usability feedback.
+For a bottle detected across ten consecutive frames, the app must not speak ten announcements. The [speech coordinator](../lib/features/speech/data/android_speech_coordinator.dart) checks the scene or target before speaking. Benchmark these parameters using representative scenes and usability feedback. Banknotes have a separate repeat policy.
 
 ### 9.4. Local Recognition History
 
-Recognition history is out of scope for MVP. The MVP stores only local preferences such as volume, Text-to-Speech rate, language, and audio-feedback preference.
+Recognition history is out of scope for MVP. The app stores first-use guide status and [local preferences](../lib/features/settings/data/local_assistance_preferences_repository.dart) including appearance, speech rate, spoken feedback, duplicate suppression, detection thresholds and zone boundaries, online consent and Wi-Fi policy.
 
 A future version may use SQLite/Drift for optional local history. If added, it must let the user delete individual records or all records, disable history, and understand the retention period. Raw camera images must not be saved by default.
 
@@ -245,7 +252,7 @@ Participation must be voluntary and based on clear consent. The team must explai
 
 ### 9.6. Open Decisions and Validation Gaps
 
-The following implementation directions were selected on 2026-11-08. This is
+The team began recording implementation decisions on 2026-11-08. This is
 the central decision and validation register; other documents should link here.
 Selection does not imply implementation, measured quality, or compatibility.
 All items remain pending validation until supporting evidence is recorded or
@@ -258,9 +265,9 @@ when a validated decision changes scope or acceptance criteria.
 
 | Item | Selected direction | Rationale | Evidence still required |
 | --- | --- | --- | --- |
-| Object-detection model and class mapping | EfficientDet-Lite0 in TensorFlow Lite format, CPU baseline; validate all 16 v1 classes in section 9.2 | Establish the camera-to-speech pipeline on mobile hardware with the agreed v1 vocabulary | Exact artifact/version, source, license, checksum, label/ID mapping, all 16 classes, and device benchmarks |
+| Object-detection model and class mapping | EfficientDet-Lite0 via MediaPipe Tasks Vision. The [Realme 5i baseline](../docs/evaluation/object_detection/v1-realme-5i-baseline.md) records a model checksum and sample observations | Establish the camera-to-speech pipeline on mobile hardware with the agreed v1 vocabulary | Verify the release artifact, provenance, license, checksum, label mapping and device results for all 16 classes |
 | Dataset and evaluation scenes | Combine appropriately licensed data with labeled images collected in representative indoor environments | Evaluate everyday objects and conditions relevant to Vietnamese users | Source/license or consent records, annotations, split manifest, and locked evaluation scenes |
-| Vietnamese OCR | ML Kit Text Recognition v2, Latin script, bundled model; `google_mlkit_text_recognition` as Flutter integration candidate; one image per request | Keep OCR available locally and avoid repeated speech from continuous processing | Pinned package/native configuration, Vietnamese ground-truth results, and offline runs |
+| Vietnamese OCR | [Android integration](../docs/evaluation/text_speech/n3-integrated-realme-5i.md) uses bundled ML Kit Latin `com.google.mlkit:text-recognition:16.0.1` through a [Flutter platform channel](../lib/features/text_reading/data/ml_kit_text_reader.dart), one frame per capture | Keep OCR available locally and avoid repeated speech from continuous processing | Vietnamese ground-truth results and documented offline runs on the selected devices |
 | Vietnamese voice resources | Installed offline `vi-VN` TTS voice, user-initiated short STT commands, and Zipformer Vietnamese 30M int8 via Sherpa-ONNX in the [Android evaluation build](../docs/evaluation/text_speech/n3-03-voice-commands.md). No automatic cloud fallback. | Provide a local recognizer for the Android 10 test device while preserving accessible touch controls | Per-device voice/resource availability, command accuracy, TTS/TalkBack coexistence, stop behavior, and model licensing before release |
 | Benchmark devices | Three physical device profiles defined below, prioritizing available phones | Cover minimum hardware and manufacturer differences without requiring new purchases | Named devices, Android/RAM/engine versions, resource setup, and benchmark reports |
 | Quality and performance acceptance | Provisional targets and measurement rules below; retain section 9.3 values for the pilot | Measure recognition quality separately from position accuracy and end-to-end responsiveness | Pilot feasibility, fixed protocol and thresholds, per-class results, and latency/resource measurements |
@@ -317,15 +324,15 @@ to these provisional thresholds after the pilot and before final evaluation.
 | Relative position | ≥90% correct left/center/right | Evaluate qualifying detections separately; also report full object-search task success |
 | Vietnamese OCR | Character error rate (CER) ≤10% on clear printed text | Compare with human-transcribed ground truth; normalize Unicode/whitespace consistently while preserving Vietnamese diacritics; report labels and paragraphs separately |
 | Stable detection feedback | P95 ≤2 seconds | From the first evaluable frame containing the target to the start of correct spoken feedback, including frame processing, stability checks, and audio scheduling |
-| Short-text OCR | P95 ≤3 seconds | From the Read text action to the displayed OCR result; define text length and capture conditions before benchmarking |
+| Short-text OCR | P95 ≤3 seconds | From Read text to the displayed result. Record capture-to-result latency separately to distinguish processing time from framing time. Define text length and capture conditions before benchmarking |
 | Touch stop | P95 ≤300 ms | From touch activation to cessation of TTS playback |
 | Continuous session | 15 minutes without crash | Record peak RAM, temperature, and throughput degradation on each test phone; use results to set resource budgets |
 
 P95 is the latency below which 95% of measured trials fall. Record sample
 counts, cold/warm start conditions, and device configuration. Evaluate difficult
 OCR conditions separately from the clear-print target. A confidence threshold
-of 0.50 is not a claim of 50% accuracy. Tune the initial three-frame stability
-and two-second suppression values on validation data, then freeze the
+of 0.50 is not a claim of 50% accuracy. Tune the mode-specific stability
+and suppression rules in section 9.3 on validation data, then freeze the
 configuration for final evaluation.
 
 #### User evaluation and network verification
@@ -341,8 +348,9 @@ as broad population-level evidence.
 Bundle detection and OCR models with the app; disclose any one-time setup of
 Vietnamese speech resources before offline use. Validate recognition in airplane
 mode and inspect network traffic with connectivity enabled. Verify that the
-disabled SDKs and recognition flows do not initiate unexpected network requests
-or transmit camera, OCR, or speech content. Any later service activation needs
+disabled SDKs and local recognition flows do not initiate unexpected network requests
+or transmit camera, OCR, or speech content. Test uploads for the opt-in online
+extension separately under the [online policy](tasks-online-object-detection.md#12-hợp-đồng-tích-hợp-on01). Any later service activation needs
 a recorded purpose and permitted data scope.
 
 #### Technical references
@@ -351,28 +359,34 @@ a recorded purpose and permitted data scope.
 - [TensorFlow COCO label map](https://github.com/tensorflow/models/blob/master/research/object_detection/data/mscoco_label_map.pbtxt)
 - [ML Kit supported languages](https://developers.google.com/ml-kit/vision/text-recognition/v2/languages)
 - [ML Kit Android text recognition: bundled and unbundled models](https://developers.google.com/ml-kit/vision/text-recognition/v2/android)
-- [Flutter ML Kit text recognition integration](https://pub.dev/packages/google_mlkit_text_recognition)
+- [SeeMate Android dependencies and model source sets](../android/app/build.gradle)
 - [Sherpa-ONNX offline Zipformer models](https://k2-fsa.github.io/sherpa/onnx/pretrained_models/offline-transducer/zipformer-transducer-models.html)
 - [Android TTS Voice network requirement](https://developer.android.com/reference/android/speech/tts/Voice)
 
-## Planned extension: Vietnamese banknote denominations
+## Vietnamese banknote recognition
 
-User requested on2026-11-30: one banknote at a time, nine denominations from1,000 to500,000 VND, continuous on-device scanning with Vietnamese speech. See [feature proposal and tasks](prd-vietnamese-banknote-recognition.md). Selected model: [YOLO26 Vietnamese Money](https://huggingface.co/DangKhoa09/yolo26-vietnamese-money/tree/main), with best.onnx as the initial Android evaluation artifact and best.pt for reference/export. Artifact revision/hash, tensors and class mapping are audited; domain/adapter and isolated Android spike are implemented. Full UI/voice, licensing and quality acceptance remain pending; see the feature task status and audit report. Currency authenticity stays out of scope. Existing16-class object detection requirements remain unchanged.
+The [integrated internal build](../docs/evaluation/banknote/integrated-test.md)
+uses YOLO26 Vietnamese Money (`best.onnx`) with ONNX Runtime. The fourth
+on-device action shares the camera, speech coordinator and voice commands.
+It scans one note at a time across nine denominations from 1,000 to 500,000 VND.
+Repeating the same denomination after about two seconds requires fresh stable
+observations. Counting notes, totaling values and authenticating currency remain
+out of scope. Both sides of every denomination, negative scenes and distribution
+licenses still need review. See the [feature requirements](prd-vietnamese-banknote-recognition.md)
+and [model audit](../docs/evaluation/banknote/README.md).
 
-Banknote internal integration now includes the fourth assistance action, shared camera/TTS and exact voice commands. This implementation is subject to the banknote feature plan section10 and does not establish full quality or redistribution acceptance.
+## Unified assistance screen and voice commands
 
-## Planned UX tasks: unified assistance screen and voice commands
-
-The incremental improvement backlog, target command vocabulary and acceptance
-criteria are maintained in [UX/UI improvement tasks](tasks-seemate-ux-improvements.md).
-This is planned work on the existing app, not a rebuild or implementation evidence.
-
-Device-feedback UX revision: the expanded microphone touch area replaces the
-separate Stop reading button; voice Stop/Resume remains. See the improvement
-backlog for stable preview geometry and current-frame banknote repeat behavior.
+The microphone covers the preview. A tap interrupts speech and pauses automatic
+feedback without requesting microphone permission. Hold until the readiness
+vibration, speak and release to finish. TalkBack users activate the microphone
+once to start a session and again to finish it. Stop reading is in the action menu.
+In OCR mode, “Tiếp tục đọc” restarts the captured text from the beginning.
+The banknote panel omits dedicated replay and resume buttons. See the
+[UX/UI tasks](tasks-seemate-ux-improvements.md) for acceptance and device checks.
 
 ## Yêu cầu phân tích đồ vật online — 06/12/2026
 
-Yêu cầu bổ sung đã thống nhất và task chi tiết nằm trong [kế hoạch online](tasks-online-object-detection.md). Giữ lệnh Nhận diện đồ vật cho local; thêm Phân tích online; Tìm [tên vật] tự định tuyến theo danh mục 16 lớp. Không thêm Phân tích offline, Phân tích lại hoặc Tìm bằng online. Ngoại lệ gửi ảnh chỉ có hiệu lực cho chức năng online do người dùng chủ động yêu cầu và cho phép; không bật gửi frame nền, OCR, tiền hoặc STT. LAN đã thử trên Android. Proxy HTTPS Oregon đã xử lý ảnh mẫu; nghiệm thu APK trên Wi-Fi khác và dữ liệu di động vẫn đang mở.
+“Nhận diện đồ vật” luôn chạy trên máy. Bản có cấu hình backend hỗ trợ “Phân tích online” và tự chọn cách xử lý “Tìm [tên vật]” theo danh mục 16 lớp. Ứng dụng không nhận các lệnh “Phân tích offline”, “Phân tích lại” hoặc “Tìm bằng online”. Đã thử LAN trên Android và xác minh proxy HTTPS Oregon với ảnh mẫu. Cần thử APK trên Wi-Fi khác và dữ liệu di động theo [kế hoạch online](tasks-online-object-detection.md).
 
-ON01 chốt ngoại lệ cho build online có cấu hình riêng. Mỗi yêu cầu phân tích hoặc tìm vật do người dùng khởi tạo và đã đồng ý được gửi một JPEG mới cùng tên mục tiêu nếu có, qua backend tới Gemini. Online mặc định tắt và chỉ Wi-Fi mặc định bật. Không lưu ảnh, ghi log payload, dùng cache hoặc hàng đợi gửi lại. OCR, tiền, STT, frame nền và telemetry nằm ngoài ngoại lệ. [Hợp đồng ON01](tasks-online-object-detection.md#12-hợp-đồng-tích-hợp-on01).
+Online mặc định tắt và “Chỉ Wi-Fi” mặc định bật. Khi người dùng vừa đồng ý qua hộp thoại, [ứng dụng lưu lựa chọn và yêu cầu thao tác lại](../lib/features/assistance/presentation/online_assistance_actions.dart). Mỗi yêu cầu được phép gửi một JPEG mới và tên mục tiêu nếu có, qua backend tới Gemini. Trong chế độ online, chủ động chọn “Tiếp tục đọc” khi còn yêu cầu trước sẽ tạo yêu cầu mới với ảnh mới. Không lưu ảnh, ghi log nội dung, dùng cache hoặc hàng đợi gửi lại. OCR, tiền, STT, khung hình nền và telemetry nằm ngoài ngoại lệ. Xem [hợp đồng ON01](tasks-online-object-detection.md#12-hợp-đồng-tích-hợp-on01).

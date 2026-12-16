@@ -1,8 +1,7 @@
 # Module guides
 
-These guides describe the current starter-derived foundation, not completed
-SeeMate AI assistance features. Product requirements are in the
-[PRD](../tasks/prd-seemate-ai.md); current gaps are listed in the
+These guides cover the Android assistance modules and inherited services.
+Product requirements are in the [PRD](../tasks/prd-seemate-ai.md). Current gaps are listed in the
 [codebase summary](codebase-summary.md#implementation-status).
 
 ## Assistance
@@ -11,7 +10,15 @@ SeeMate AI assistance features. Product requirements are in the
 watches [AssistanceNotifier](../lib/features/assistance/presentation/assistance_providers.dart).
 The notifier coordinates recognition, target search, OCR and speech through
 replaceable contracts. [Bootstrap](../lib/app.dart) selects Android adapters.
-The inherited city demo has been removed.
+The [shared camera session](system-architecture.md#camera-and-ai-assistance)
+routes streamed frames to object detection or banknote recognition.
+OCR runs on capture and can read the captured text again.
+
+The [microphone control](../lib/features/assistance/presentation/voice_command_button.dart)
+covers the camera viewport. Tap to pause feedback without recording. Hold to
+start a command, wait for the ready vibration, then speak and release.
+With TalkBack, activate once to start and again to finish. Stop reading is a
+separate accessibility action. Touch controls remain available without Zipformer.
 
 ## Session
 
@@ -39,6 +46,18 @@ changes are exposed through `onlineChanges`. Reading a mutable getter in a
 provider does not make it reactive. The queue supports HTTP writes, not offline
 AI; do not enqueue camera images, OCR output, or recorded speech.
 
+## Online detection
+
+`onlineDetectionRepositoryProvider` reads `SEEMATE_ONLINE_DETECT_URL` at
+build time. A missing or invalid URL leaves the repository unavailable.
+The [dedicated Dio repository](../lib/features/online_detection/data/dio_online_detection_repository.dart)
+accepts HTTPS at `/v1/detect` and a configured HTTP host on port 8787 for
+[LAN tests](evaluation/online/lan-apk.md). It bypasses the starter HTTP stack.
+The [network policy](../lib/features/online_detection/presentation/online_policy.dart)
+uses Android network events and saved consent. See the
+[request flow](system-architecture.md#online-object-analysis-and-search) and
+[HTTPS build guide](evaluation/online/render-free-deployment.md).
+
 ## Permissions
 
 `PermissionViewModel.statuses` maps app permission enums to current status.
@@ -55,9 +74,11 @@ The [bootstrap](../lib/app.dart) initializes Hive/cache, connectivity, offline
 queue and error handling before mounting the app. Analytics uses an empty
 composite; Firebase and PostHog telemetry are not initialized.
 
-Local assistance preferences use SharedPreferences through the settings
-repository. Model packaging and device evaluation are described in the
-[Android evaluation guide](evaluation/text_speech/n3-03-voice-commands.md).
+[AssistancePreferencesNotifier](../lib/features/settings/presentation/assistance_preferences_provider.dart)
+serializes changes from voice commands and settings controls. The settings
+repository persists speech, appearance and online policy in SharedPreferences.
+See the [integrated Android build guide](evaluation/banknote/integrated-test.md)
+for model packaging and device checks.
 
 ## Request cancellation
 

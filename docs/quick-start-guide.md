@@ -2,8 +2,8 @@
 
 ## Run the app
 
-CI uses Flutter **3.47.1**. Use the same version locally to match its Android
-toolchain checks; upgrade Flutter and the Android build tools together.
+The [workflow](../.github/workflows/dart.yml) pins Flutter **3.47.1** and JDK 17.
+Its event triggers are commented out. Run checks locally.
 
 Run these commands from the repository root with Flutter installed and an
 Android emulator or physical device connected:
@@ -22,8 +22,12 @@ flutter run -t lib/main.dart
 
 Each entry point selects `ConfigurationProfile.current` before calling
 `initializeFlutterApp`. The app opens the SeeMate AI assistance screen.
-Use the [Android evaluation build](evaluation/text_speech/n3-03-voice-commands.md)
-to bundle the Zipformer and EfficientDet models for device testing.
+The default build does not package EfficientDet, Zipformer or the banknote model.
+For all four local modes and offline commands, prepare the [model and runtime inputs](../README.md#c-build-nội-bộ-có-đủ-model)
+and follow the [integrated Android build guide](evaluation/banknote/integrated-test.md).
+The script targets `lib/main_staging.dart` and uses a separate `.banknoteinternal`
+package by default. [The banknote diagnostic](../lib/main_banknote_evaluation.dart)
+is a separate entry point.
 
 For the integrated online demo, follow the [Render Free and HTTPS APK guide](evaluation/online/render-free-deployment.md). It covers the backend, separate HTTPS manifest and the build command.
 
@@ -86,8 +90,7 @@ GoRoute(
 
 Keep navigation, dialogs, and snackbars in widgets. See
 [Code standards](code-standards.md) for state and disposal rules and
-[System architecture](system-architecture.md) for the current dependency flow
-and the separately labeled camera/AI target design.
+[System architecture](system-architecture.md) for the current dependency and camera flows.
 
 ## Generate and verify
 
@@ -101,7 +104,8 @@ flutter test
 Run focused reference tests when changing this flow:
 
 ```sh
-flutter test test/features/assistance/assistance_screen_test.dart test/widget_test.dart
+flutter test test/features/assistance test/widget_test.dart
+flutter test test/features/banknote_recognition test/features/online_detection
 ```
 
 [Assistance tests](../test/features/assistance/assistance_screen_test.dart) use

@@ -33,14 +33,13 @@ tự sửa pubspec/native/shared contract để tránh thời gian chờ.
 
 ## Quyền sở hữu file
 
-Các thư mục mới bên dưới là vị trí dự kiến, chưa tồn tại trong code hiện tại.
-Test và tài liệu kết quả đi theo cùng chủ sở hữu.
+Bảng phân công ban đầu bao gồm cả đường dẫn dự kiến. Xem [cấu trúc hiện tại](codebase-summary.md#structure) khi tra cứu mã. Test và tài liệu kết quả đi theo cùng chủ sở hữu.
 
 | Người | Trách nhiệm và quyền sửa độc quyền |
 | --- | --- |
 | N1 — nền tảng, UI, tích hợp | `lib/features/assistance/`, `lib/shared/assistance_contracts/`, `lib/core/camera/`, `lib/features/settings/presentation/`, `lib/app.dart`, entry points, `lib/core/router/`, `lib/core/di/`, `lib/core/permissions/`, `lib/core/firebase/`, `lib/core/analytics/`, `lib/shared/i18n/`, `android/`, `pubspec.yaml`, `pubspec.lock`, `.github/workflows/`; test tương ứng và `integration_test/` |
 | N2 — detection, vị trí, tìm vật | `lib/features/object_detection/`, `assets/models/object_detection/`, `tool/model_evaluation/`, `test/features/object_detection/`, `docs/evaluation/object_detection/` |
-| N3 — OCR, giọng nói, cài đặt | `lib/features/text_reading/`, `lib/core/speech/`, `lib/features/settings/data/`, `lib/features/settings/domain/`, test tương ứng, `docs/evaluation/text_speech/` |
+| N3 — OCR, giọng nói, cài đặt | `lib/features/text_reading/`, `lib/features/speech/`, `lib/features/settings/data/`, `lib/features/settings/domain/`, test tương ứng, `docs/evaluation/text_speech/` |
 
 N1 giữ `README.md`, index docs, roadmap, PRD/PDR, protocol và báo cáo tích hợp.
 N2/N3 gửi yêu cầu thay đổi các file chung bằng danh sách dependency, cấu hình,
@@ -63,7 +62,7 @@ không để tác giả tự sửa generated hoặc merge code không compile.
 `test/core/permissions/`, `test/shared/assistance_contracts/`,
 `test/features/assistance/`, `test/features/settings/presentation/`,
 `test/widget_test.dart` và `integration_test/`; N2 giữ
-`test/features/object_detection/`; N3 giữ `test/core/speech/`,
+`test/features/object_detection/`; N3 giữ `test/features/speech/`,
 `test/features/text_reading/`, `test/features/settings/data/` và
 `test/features/settings/domain/`. Những path mới là kế hoạch sẽ tạo.
 
@@ -121,7 +120,7 @@ dưới đây bổ sung cho cổng push chung ở cuối tài liệu.
 | --- | --- | --- | --- |
 | N1-01 | G0 | Camera adapter và vòng đời quyền/session | Chỉ mở sau cấp quyền; denial/permanent denial/revocation có trạng thái rõ; background/đổi mode/dispose đóng đúng; không backlog, không nhận kết quả session cũ; test fake và kiểm tra điện thoại thật |
 | N1-02 | G0 | Home hỗ trợ, controls tiếng Việt, settings UI dùng fake | Đủ nhận diện/tìm/đọc/dừng; TalkBack label/focus, vùng chạm 48dp, text scaling; Stop luôn tới được; widget/accessibility test pass |
-| N1-03 | G0 | Cấu hình MVP và CI | Tắt 5 dịch vụ telemetry trong PRD; kiểm tra đường khởi tạo và không phá bootstrap; bật `flutter test` trong CI; analyzer, tests, staging APK build thành công; ghi trigger thực tế, không nhận debug signing là production release |
+| N1-03 | G0 | Cấu hình MVP và CI | Tắt 5 dịch vụ telemetry trong PRD; kiểm tra đường khởi tạo và không phá bootstrap; bật trigger CI và kiểm tra bước `flutter test`; analyzer, tests, staging APK build thành công; ghi trigger thực tế, không nhận debug signing là production release |
 | N2-01 | G0, dependency PR | Baseline detection adapter, model manifest | Model chạy cục bộ trên điện thoại; checksum/source/license/labels có; input transform đúng contract; fake/unit test tensor-result mapping và typed failures; đối chiếu đủ 16 lớp v1; kết quả smoke được ghi riêng với nghiệm thu |
 | N2-02 | N2-01 | Confidence, stability, zone, target search | Test đúng/sai class, target vắng/không hỗ trợ, nhiều vật, biên vùng/rotation; chỉ trả kết quả đủ điều kiện; không phát speech, không tự lưu frame |
 | N2-03 | N2-02 | Model v1 và báo cáo detection độc lập | Bao phủ đủ 16 lớp theo PRD §9.2; test set khóa độc lập; TP/FP/FN, precision/recall từng lớp, negative scenes, zone accuracy có mẫu số; ngưỡng chưa chốt ghi cần xác nhận |
@@ -201,8 +200,9 @@ cần cả hai người còn lại review. Người tạo PR không tự duyệt
 Reviewer kiểm tra đúng scope, contract, privacy và bằng chứng đạt task.
 
 **Merge:** N1 là đầu mối merge sau approval của reviewer và checks bắt buộc pass.
-Trước khi N1-03 bật tests, đính kèm test local vì CI hiện chưa chạy test; CI hiện
-chỉ push `development`/tag `v1.*`, chưa có trigger PR. N1-03 phải thêm PR trigger
+[Workflow](../.github/workflows/dart.yml) có bước `flutter test`, nhưng các trigger
+`push` và `pull_request` đều đang bị chú thích. Đính kèm kết quả cục bộ khi chưa
+có lượt chạy CI. N1-03 cần kích hoạt workflow
 và kiểm tra analyze/test/build trên PR; cấu hình required checks trong Git hosting
 cần quyền quản trị, nếu thiếu quyền phải ghi rõ và áp dụng review/check thủ công.
 Không tự tuyên bố branch protection đã bật. Sau merge lỗi thuộc module nào,

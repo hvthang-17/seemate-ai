@@ -1,6 +1,6 @@
-# Đề xuất và kế hoạch: Nhận diện mệnh giá tiền Việt Nam
+# Nhận diện mệnh giá tiền Việt Nam
 
-Trạng thái 2026-11-30: đang thực hiện M02–M07 ở mức audit/domain/adapter và spike Android; chưa có chế độ người dùng hoàn chỉnh, chưa nghiệm thu chất lượng. Model đã chọn: YOLO26 Vietnamese Money.
+Đối chiếu mã nguồn ngày 16/12/2026. Chế độ tiền đã có trong màn hình hỗ trợ. [Bản thử tích hợp](../docs/evaluation/banknote/integrated-test.md) đóng gói YOLO26 Vietnamese Money cùng các model khác. Bản mặc định báo thiếu model tiền. Chưa nghiệm thu chất lượng và quyền phân phối.
 Nguồn yêu cầu: người dùng chốt một tờ/lượt, 9 mệnh giá, camera tự quét và đọc liên tục.
 Tài liệu này bổ sung kế hoạch cho [PRD chính](prd-seemate-ai.md), chưa thay thế tiêu chí nghiệm thu của các chức năng hiện tại.
 
@@ -20,24 +20,24 @@ tờ tiền là thật; ảnh chụp hoặc bản in của tờ tiền có thể
 
 ## 2. Luồng sử dụng
 
-1. Home có hành động Nhận diện tiền; lệnh nói tương đương Nhận diện tiền/Đọc mệnh giá.
-2. Kiểm tra model/quyền camera, mở camera sau. TTS hướng dẫn một lần:
-   “Đưa một tờ tiền vào trước camera, giữ tờ tiền phẳng và máy ổn định.”
+1. Chọn **Nhận diện tiền** hoặc nói “Nhận diện tiền”, “Đọc mệnh giá”, “Đọc tiền” hay “Tiền”.
+2. Khi vào chế độ, ứng dụng hướng dẫn “Đưa một tờ tiền phẳng trước camera và giữ máy ổn định.”
+   Camera cần quyền truy cập. Bộ nhận diện được tạo khi xử lý khung hình.
 3. Camera quét liên tục, xử lý tối đa một frame tại một thời điểm, bỏ frame dư.
 4. Chỉ phát “Nhận diện được: năm mươi nghìn đồng” khi một tờ có kết quả đủ điều kiện,
-   ổn định qua nhiều quan sát; hiển thị mệnh giá và bounding box cho người có thị lực thấp.
-5. Không có tờ/ảnh không rõ: sau khoảng chờ mới hướng dẫn ngắn, không lặp mỗi frame.
+   ổn định qua nhiều quan sát. [Màn hình chính](../lib/features/banknote_recognition/presentation/banknote_result_panel.dart) hiển thị kết quả hoặc trạng thái và lỗi quan trọng.
+5. Khi chưa nhận diện được, hiển thị hướng dẫn giữ tờ tiền ổn định hoặc trạng thái chưa rõ.
    Không suy đoán ảnh tối/mờ nếu chưa có phép đo tương ứng.
 6. Nếu phát hiện nhiều tờ: “Hãy đưa từng tờ tiền vào camera”; không chọn tờ lớn nhất
    và không tự cộng tổng. Model vẫn có thể bỏ sót tờ bị che; không cam kết phát hiện đủ.
-7. Dừng đọc giữ nút luôn truy cập được, dừng TTS và tạm ngừng thông báo tự động.
-   Nút Tiếp tục đọc khôi phục; camera có thể tiếp tục preview. Quay lại đóng tài nguyên.
+7. Chạm nhanh vùng camera hoặc nói “Dừng đọc” để tạm dừng. Nói “Tiếp tục đọc”
+   hoặc chọn lại chế độ để quét mới. Màn hình chính không có nút Tiếp tục/Nghe lại riêng.
 8. Background/đổi chế độ hủy kết quả cũ và dừng camera/inference/TTS theo chủ sở hữu.
    Trở lại ứng dụng kiểm tra quyền rồi bắt đầu phiên mới, không đọc lại kết quả cũ.
 
-Quét liên tục không có nghĩa đọc liên tục: cùng mệnh giá chỉ đọc một lần trong
-một đợt hiện diện. Cho phép đọc lại chủ động; tái thông báo sau khi tờ rời khung
-đủ lâu rồi xuất hiện trở lại. Hai tờ cùng mệnh giá lần lượt không thể phân biệt
+Ứng dụng có thể đọc lại cùng mệnh giá sau 2 giây khi các khung hình mới vẫn
+xác nhận kết quả ổn định. Lệnh “Nghe lại” yêu cầu kết quả còn hiệu lực trong
+1,5 giây. Không dùng bộ hẹn giờ phát lại kết quả cũ. Hai tờ cùng mệnh giá lần lượt không thể phân biệt
 chắc chắn nếu không có khoảng rời khung; đây không phải cơ chế đếm tiền.
 
 ## 3. Model đã chọn và điểm kiểm chứng
@@ -54,10 +54,8 @@ Rà soát riêng giấy phép weights, dữ liệu và framework. Nhãn MIT trê
 không tự giải quyết nghĩa vụ của Ultralytics; xem [hướng dẫn tác giả](https://www.ultralytics.com/license).
 Chốt quyền sử dụng trước khi đóng gói/phân phối. Nếu không rõ, ghi blocker và xin quyền hoặc đề xuất thay đổi để người dùng chốt; không tự mở rộng sang huấn luyện mới khi người dùng yêu cầu model có sẵn.
 
-Ưu tiên chạy artifact `best.onnx` sẵn để đánh giá tính khả thi; chọn runtime Android
-ONNX Runtime hoặc LiteRT theo compatibility, tốc độ, dung lượng và giấy phép.
-Đối chiếu package/runtime còn duy trì tại thời điểm triển khai. Không ép vào
-MediaPipe ObjectDetector hiện tại: YOLO có tensor/metadata/hậu xử lý khác.
+Bản tích hợp dùng ONNX Runtime cho `best.onnx`. Kiểm tra tensor, NMS và mapping
+tại [hồ sơ model](../docs/evaluation/banknote/README.md).
 Nếu chuyển LiteRT, ghim exporter/runtime và kiểm tra tensor thực tế. Không giả
 định layout hoặc NMS từ tên YOLO. [Tài liệu export](https://docs.ultralytics.com/integrations/tflite/).
 Việc chuyển đổi/quantize cần đối chiếu lại chất lượng trước/sau; chưa cam kết INT8.
@@ -85,10 +83,11 @@ localization; class ID wire được parse tại adapter theo manifest model.
 - Model manifest: nguồn/revision, SHA256, runtime, input/output, class mapping,
   giấy phép, preprocessing/postprocessing, config và giới hạn đã đo.
 
-Cấu hình pilot, chưa phải bảo đảm: lấy mẫu 3–5 frame/giây nếu thiết bị đáp ứng;
-3 quan sát đồng thuận trong cửa sổ 1–2 giây; ngưỡng score được hiệu chỉnh theo
-validation, không mặc định score0.9 có nghĩa chính xác90%. Reset khi đổi mệnh giá,
-đổi phiên/xoay ảnh hoặc mất theo dõi. Không tăng confidence bằng phép cộng tùy ý.
+[Bộ điều phối](../lib/features/banknote_recognition/presentation/banknote_recognition_provider.dart)
+chỉ xử lý một khung hình mỗi lần, cách nhau ít nhất 334 ms.
+[Cấu hình ổn định](../lib/features/banknote_recognition/domain/banknote_stability.dart)
+yêu cầu 3 quan sát trong 1,5 giây, khoảng cách tối đa 750 ms, điểm tối thiểu
+0,70 và IoU tối thiểu 0,50. Đây là tham số cần kiểm chứng trên thiết bị.
 
 ## 5. User stories và acceptance criteria
 
@@ -194,7 +193,9 @@ không coi test kỹ thuật là bằng chứng khả năng dùng không cần n
 - [Giao thức dự án](../docs/evaluation-protocol.md), [kiến trúc](../docs/system-architecture.md).
 
 
-## 9. Tiến độ thực hiện — 2026-11-30
+## 9. Kết quả giai đoạn thử riêng — 2026-11-30
+
+Bảng này ghi trạng thái trước khi tích hợp. Xem [mục 10.6](#106-checklist-thực-hiện-còn-lại) để biết phần còn lại của bản tích hợp.
 
 Bằng chứng: [audit model](../docs/evaluation/banknote/README.md),
 [metadata đã kiểm tra](../docs/evaluation/banknote/model-inspection.json).
@@ -217,11 +218,9 @@ Phát hiện mới: mapping thực tế là class0=1000,1=10000,2=100000,3=2000,
 4=20000,5=200000,6=5000,7=50000,8=500000. Artifact có đầu ra raw
 `[1,13,8400]`, `end2end=False`; cần lọc/NMS, không theo lời mô tả NMS-free trên card.
 
-Blocker tích hợp: Sherpa-ONNX2.0.1 AAR và ORT Android đều chứa
-`libonnxruntime.so`. Build ghép hai model hiện bị chặn có chủ đích, không dùng
-pickFirst tùy ý. Spike tiền dùng package riêng `.banknotespike` và không ghép
-Zipformer. Cần xác minh ABI/runtime chung hoặc phương án runtime khác trước M09.
-Không thay model đã chọn hoặc bỏ tính năng lệnh nói trong app chính một cách ngầm định.
+Ở giai đoạn thử riêng, Sherpa-ONNX2.0.1 AAR và ORT Android đều chứa
+`libonnxruntime.so`. Bản `.banknotespike` chạy riêng. Bản tích hợp sau đó dùng
+[runtime chung đã đối chiếu hash theo ABI](../docs/evaluation/banknote/runtime-compatibility.md).
 
 
 ## 10. Kế hoạch tích hợp vào SeeMate chính — 2026-11-30
@@ -230,7 +229,7 @@ Không thay model đã chọn hoặc bỏ tính năng lệnh nói trong app chí
 
 User đã xác nhận app đánh giá nhận diện được tiền qua camera. Runtime ghép
 ONNX1.28.2/Sherpa và domain/adapter đã có; không làm lại model hoặc dựng camera
-thứ hai. Đây là kế hoạch tích hợp, chưa là thay đổi app chính đã thực hiện.
+thứ hai. Mã tích hợp đã có trong ứng dụng chính.
 Giữ một tờ/lượt,9 mệnh giá, quét offline, không cộng tổng/kiểm tra thật giả.
 
 G0/G1 đầy đủ vẫn chưa pass: phân phối giấy phép/notices và dataset9mệnhgiá/hai mặt
@@ -242,10 +241,10 @@ Người dùng đã yêu cầu tiến hành triển khai kế hoạch này ngày
 
 ### 10.2. Luồng người dùng sau tích hợp
 
-Home có4 hành động: Nhận diện đồ vật, Tìm đồ vật, Đọc văn bản, Nhận diện tiền.
+Màn hình hỗ trợ có bốn chế độ cục bộ. Bản cấu hình backend có thêm Phân tích online.
 Chọn Nhận diện tiền hoặc nói “nhận diện tiền”/“đọc mệnh giá” mở camera và đọc
 hướng dẫn ngắn một lần. Chỉ banknote recognizer inference trong chế độ này.
-Kết quả ổn định đọc mệnh giá tiếng Việt, kèm chữ/box cho người có thị lực thấp.
+Kết quả ổn định đọc mệnh giá tiếng Việt, kèm chữ trên màn hình.
 Nhiều tờ hoặc chưa ổn định không được khẳng định mệnh giá; không suy đoán ánh sáng.
 
 Dừng đọc chặn TTS và thông báo tự động; Tiếp tục đọc bắt đầu evidence mới;
@@ -271,7 +270,9 @@ Không cần tài khoản, URL/backend hay Internet; thiếu voice vẫn có nú
 - Giữ checksum/revision và4ABI core equality; không pickFirst. Shared runtime
   smoke pass không đồng nghĩa notices đã được phép phân phối hoặc lệnh nói đúng.
 
-### 10.4. Backlog tích hợp
+### 10.4. Backlog tích hợp ban đầu
+
+I05–I06 mô tả thiết kế trước phản hồi thiết bị. [Thay đổi UX](tasks-seemate-ux-improvements.md) thay thế các nút đọc riêng bằng thao tác trên vùng micro và lệnh nói.
 
 Ước lượng8–12ngày công sau khi chốt bản nội bộ; chưa gồm chờ tiền mẫu/người dùng,
 giải quyết giấy phép hoặc lỗi mới phát hiện. Không lặp lại audit model đã có.
@@ -315,4 +316,4 @@ I02/I03 có thể song song khi ownership file riêng; không sửa chung screen
 
 ### 10.7. Implementation snapshot
 
-I01 chốt nội bộ. I02–I06 đã có mã: mode/menu tiền, factory model sở hữu riêng, shared camera dispatcher, borrowed shared TTS, exact commands, Stop/Continue/Repeat và ARB. I07 test/build được ghi trong [báo cáo tích hợp](../docs/evaluation/banknote/integrated-test.md). I08 người dùng tự thử APK, chưa có kết quả cho bản tích hợp. I09 licensing/notices và quality acceptance vẫn mở.
+I01 chốt nội bộ. I02–I06 đã có mã: mode/menu tiền, factory model sở hữu riêng, shared camera dispatcher, borrowed shared TTS, exact commands, Stop/Continue/Repeat và ARB. I07 test/build được ghi trong [báo cáo tích hợp](../docs/evaluation/banknote/integrated-test.md). I08 còn thiếu kết quả đầy đủ cho chín mệnh giá, hai mặt và chế độ máy bay. I09 licensing/notices và quality acceptance vẫn mở.

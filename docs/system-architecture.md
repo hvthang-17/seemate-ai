@@ -1,15 +1,17 @@
 # System architecture
 
-The current Android app coordinates camera recognition, target search, OCR,
-Vietnamese speech and local settings. See [evaluation reports](evaluation/text_speech/n3-03-voice-commands.md)
-for device evidence and remaining validation.
+The Android app coordinates object recognition and search, OCR, banknote
+recognition, Vietnamese speech and local settings. Configured builds also
+support online object analysis and search. See the [codebase summary](codebase-summary.md)
+for current validation gaps.
 
 ## Feature flow and state ownership
 
 [AssistanceScreen](../lib/features/assistance/presentation/assistance_screen.dart)
 watches `assistanceNotifierProvider` and invokes notifier actions. The notifier
 owns typed assistance state and calls replaceable detector, OCR and speech
-contracts. Camera sessions bound frame processing and reject stale results.
+contracts. `banknoteRecognitionProvider` owns denomination results and
+`onlineDetectionProvider` owns the active online request and its result.
 
 Widget-only interaction state stays local. Feature state lives in Riverpod;
 shared infrastructure uses GetIt. Choose provider lifetimes explicitly and
@@ -19,8 +21,16 @@ release owned resources with `ref.onDispose`. Routes do not create provider scop
 
 [Bootstrap](../lib/app.dart) initializes Hive, Injectable, cache, connectivity,
 offline queue and error handlers before mounting `ProviderScope`. Android
-provider overrides select the camera, detector, OCR, speech, voice-command and
-local-preference adapters. Analytics uses an empty composite provider.
+provider overrides select the camera, detector, banknote recognizer factory,
+OCR, speech, voice-command and local-preference adapters. Analytics uses an
+empty composite provider.
+
+[Android Gradle configuration](../android/app/build.gradle) selects native
+implementations by model directory. Without those properties, the build
+uses `noDetection`, `noBanknote` and `noVoiceCommands` handlers. ML Kit OCR and
+Android TTS remain in the main source set. TTS checks for an installed offline
+Vietnamese voice. The [integrated build](evaluation/banknote/integrated-test.md)
+packages all three models and a verified ONNX Runtime shared with Sherpa.
 
 [GoRouter](../lib/core/router/router.dart) builds
 `FirstUseGuide(child: AssistanceScreen())` at `/` and settings at `/settings`.
@@ -48,58 +58,68 @@ Any service that creates a connection stores its cleanup and releases it from
 `ref.onDispose`; a provider borrowing a shared GetIt singleton must not dispose
 that singleton on route exit. See [module guides](module-guides.md).
 
-## Target design: camera and AI assistance (not implemented)
+## Camera and AI assistance
 
-The following is the intended runtime flow for future assistance features;
-arrows represent processing, not source-code import dependencies. It does not
-describe existing classes, folders, registered services, or validated models.
-Concrete boundaries and package versions must be confirmed during implementation
-using the [PRD decision register](../tasks/prd-seemate-ai.md#96-open-decisions-and-validation-gaps).
+[AssistanceCameraPanel](../lib/features/assistance/presentation/assistance_camera_panel.dart)
+uses route visibility, app lifecycle and the active mode to start or pause the
+camera. The auto-disposed [camera provider](../lib/features/assistance/presentation/assistance_camera_providers.dart)
+owns one [CameraSessionController](../lib/core/camera/camera_session_controller.dart).
+It checks permission before opening the camera, bounds frame processing and
+uses session IDs to reject stale frames.
 
 ```mermaid
 flowchart TD
     UI["Accessible touch controls / TalkBack"] --> N["Assistance notifier and typed mode state"]
     STT["User-initiated Vietnamese voice command"] --> N
-    N --> UC["Assistance use cases / domain contracts"]
-    UC --> CAP["Permission-gated camera session"]
-    CAP --> MODE["Bounded frame processing by active mode"]
-    MODE --> DET["On-device object detection adapter"]
-    MODE --> OCR["On-demand bundled OCR adapter"]
+    N --> MODE["Shared camera session by active mode"]
+    MODE -->|Stream| DET["MediaPipe / EfficientDet-Lite0"]
+    MODE -->|Stream| MONEY["ONNX banknote recognizer / stability"]
+    MODE -->|Capture| OCR["ML Kit OCR"]
+    MODE -->|Approved online request| WEB["One JPEG via proxy to Gemini"]
     DET --> RULES["Confidence / target matching / left-center-right / stability"]
     RULES --> AUDIO["Interruptible speech and duplicate suppression"]
     OCR --> AUDIO
+    MONEY --> AUDIO
+    WEB --> AUDIO
     AUDIO --> TTS["Installed offline Vietnamese TTS voice"]
     RULES --> RESULT["Typed result state"]
     OCR --> RESULT
+    MONEY --> RESULT
+    WEB --> RESULT
     RESULT --> UI
     N -->|"Stop reading"| AUDIO
 ```
 
-- Keep domain contracts independent of camera, model runtime, and speech plugins;
-  data/platform adapters implement them. GetIt composes dependencies and focused
-  providers expose them to Riverpod-owned feature state.
-- Grant permission before opening camera/microphone resources. Bound frame work
-  so stale frames do not accumulate; OCR runs on request. Async processing does
-  not by itself move CPU-heavy inference off the UI isolate; verify scheduling
-  and benchmark responsiveness before selecting execution/delegate strategies.
-- Use typed modes, results, and failures for resource readiness, denied
-  permissions, unsupported objects, low-quality input, and speech availability.
-  Surface localized feedback at the widget boundary; do not send frames through
-  the starter HTTP cache or offline-write queue.
-- Assign explicit owners for camera sessions, inference resources, STT sessions,
-  and TTS playback. Stop/release resources on mode changes, backgrounding, and
-  disposal as appropriate; reject stale async results after a session ends.
-  Auto-dispose alone does not handle application backgrounding.
-- Keep Stop reading reachable and speech interruptible. Coordinate TTS, STT,
-  and TalkBack; touch alternatives remain available when offline STT is missing.
-- Bundle detection/OCR resources, check installed offline Vietnamese voice
-  resources, and avoid automatic cloud fallback. The target MVP disables the
-  telemetry services listed in the PRD and does not log/store/transmit camera
-  frames or log OCR/speech content.
-
-This design requires physical-device camera/voice, TalkBack, offline, quality,
-and performance checks before it can be described as implemented or validated.
+The [assistance notifier](../lib/features/assistance/presentation/assistance_providers.dart)
+announces stable objects from left to right or a match for the selected target.
+OCR processes a single captured frame. Mode changes and suspension invalidate
+the interaction session, cancel pending OCR and online work, and stop speech.
+The shared speech coordinator handles playback priority and duplicate suppression.
 
 ## Banknote integration
 
-AssistanceMode.banknoteRecognition routes the shared camera session frames to the banknote notifier; object/OCR paths retain their own consumers. A lazy factory owns each ONNX session, released on mode exit/suspend. TTS is borrowed from speechCoordinatorProvider; STT suspends announcements and stale repeats are rejected. The isolated internal build uses verified shared ORT with Sherpa and all model assets; distribution and full quality acceptance remain pending.
+The [banknote notifier](../lib/features/banknote_recognition/presentation/banknote_recognition_provider.dart)
+creates the recognizer lazily and releases it on suspension, stop, voice input
+or disposal. [BanknoteStability](../lib/features/banknote_recognition/domain/banknote_stability.dart)
+requires fresh, stable observations to repeat a denomination automatically
+after two seconds. Multiple notes do not produce a denomination.
+
+## Online object analysis and search
+
+The [search router](../lib/features/assistance/domain/object_search_route.dart)
+keeps the 16 supported classes on device. Other named targets and explicit
+online analysis use the [online action](../lib/features/assistance/presentation/online_assistance_actions.dart)
+when an endpoint is configured. Online access defaults to off and Wi-Fi only.
+Approving the consent dialog saves the setting. The user then requests the
+action again.
+
+The [online notifier](../lib/features/online_detection/presentation/online_detection_provider.dart)
+checks consent and network policy before capture and again before upload.
+It cancels active work when the policy blocks it. A dedicated Dio client
+sends one fresh JPEG and an optional target to the [Gemini proxy](../server/README.md)
+without logging, caching or queuing the payload. The HTTPS demo uses PostgreSQL
+for quota timestamps. OCR, banknotes and speech stay on device.
+
+Physical-device, TalkBack, network and quality checks remain open in the
+[PRD decision register](../tasks/prd-seemate-ai.md#96-open-decisions-and-validation-gaps)
+and [HTTPS deployment guide](evaluation/online/render-free-deployment.md).

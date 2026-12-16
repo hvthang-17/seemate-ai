@@ -2,6 +2,9 @@
 
 ## Feature layout
 
+Use the layers a feature needs. Small features can keep files directly in
+each layer. Shared assistance contracts live in `lib/shared/assistance_contracts/`.
+
 ```text
 lib/features/<feature>/
 ├── data/
@@ -68,22 +71,27 @@ only to the concrete owner that needs it.
 
 ## Data and errors
 
-- Current HTTP data sources translate transport failures into `NetworkError`.
-- Current HTTP repositories return `Either<NetworkError, T>`.
+- Match the failure type to the operation. The camera, detector, OCR and
+  banknote APIs use `Either` with `CameraSessionFailure`, `DetectionFailure`,
+  `OcrFailure` and `BanknoteFailure` respectively. Voice commands report
+  `VoiceCommandFailure` through `CommandResult`.
+- The [online repository](../lib/features/online_detection/data/dio_online_detection_repository.dart)
+  maps transport and response errors to `OnlineDetectionException`. The
+  notifier exposes `OnlineFailure` in `OnlineState`. Keep image uploads
+  separate from the starter HTTP logging, cache and offline queue.
 - Use cases express domain operations.
-- Notifiers map `Either` failures into `AsyncError(error, stackTrace)` and
-  successful results into `AsyncData`.
+- For `AsyncValue` state, map failures into `AsyncError(error, stackTrace)` and
+  successful results into `AsyncData`. Multi-stage flows such as assistance
+  and online detection also use typed state with explicit failure fields.
 - UI renders a localized generic message and never raw exceptions.
 - Parse raw JSON only at data boundaries.
 
-`NetworkError` is the current HTTP example's error type. Camera, model-resource,
-OCR, and speech errors belong to the future assistance design; define suitable
-typed failures at those boundaries rather than treating them all as HTTP errors.
-
 ## Dependency injection
 
-Annotate use cases, repository implementations, and infrastructure, then
-regenerate Injectable registrations. Choose lifetimes explicitly.
+For dependencies composed through GetIt, annotate implementations or use
+the registration module, then regenerate Injectable registrations. Android
+assistance adapters also use provider overrides in the bootstrap. Choose
+lifetimes explicitly.
 Bridge these dependencies into Riverpod with focused providers. Keep GetIt lookups in composition/provider boundaries;
 notifiers read those providers, and tests override them with fakes.
 
@@ -100,9 +108,10 @@ Use Material 3, `SafeArea`, lazy list/grid builders, accessible semantics, and
 width-adaptive layouts. Route production text through ARB resources for every
 supported locale.
 
-For SeeMate AI's target UI, include Vietnamese TalkBack labels, reachable Stop
-reading controls, and non-visual feedback as required by the
-[PRD](../tasks/prd-seemate-ai.md). Validate these flows on physical Android devices.
+Include Vietnamese TalkBack labels and non-visual feedback as required by the
+[PRD](../tasks/prd-seemate-ai.md). Keep Stop reading reachable through the
+camera viewport tap and the microphone's TalkBack action. Validate these
+flows on physical Android devices.
 
 ## Testing
 

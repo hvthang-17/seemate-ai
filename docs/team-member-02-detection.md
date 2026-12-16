@@ -3,9 +3,9 @@
 Tài liệu giao việc chi tiết cho người số 2. Đọc cùng
 [kế hoạch nhóm](team-work-plan.md), [PRD](../tasks/prd-seemate-ai.md),
 [code standards](code-standards.md) và [quy trình đánh giá](evaluation-protocol.md).
-Các module, tên class/file gợi ý bên dưới là thiết kế dự kiến, chưa có trong
-checkout. Chốt API ở G0 trước khi tạo implementation; không coi tên gợi ý là
-SDK hoặc interface đã tồn tại.
+Các tên gợi ý trong kế hoạch G0 có thể khác mã đã tích hợp. Xem
+[adapter MediaPipe](../lib/features/object_detection/data/mediapipe_object_detector.dart)
+và [danh mục 16 lớp](../lib/features/object_detection/domain/v1_detection_catalog.dart).
 
 ## 1. Kết quả N2 phải chịu trách nhiệm
 
@@ -46,7 +46,7 @@ chép code API từ phiên bản khác rồi tự sửa file cấu hình của N
 - [Detection contract](../lib/shared/assistance_contracts/object_detection_contract.dart): ranh giới domain/data.
 - [Assistance providers](../lib/features/assistance/presentation/assistance_providers.dart) và
   [assistance tests](../test/features/assistance/assistance_screen_test.dart): dependency override.
-- [Kiến trúc mục tiêu](system-architecture.md#target-design-camera-and-ai-assistance-not-implemented): luồng assistance dự kiến.
+- [Luồng camera và nhận diện hiện tại](system-architecture.md#camera-and-ai-assistance).
 
 ## 3. Phạm vi file và chức năng cần code
 
@@ -240,10 +240,10 @@ flutter analyze
 flutter test
 ```
 
-Lệnh focused **chỉ dùng sau khi thư mục test dự kiến đã được tạo**:
+Kiểm tra riêng adapter và hợp đồng nhận diện bằng lệnh sau.
 
 ```sh
-flutter test test/features/object_detection/
+flutter test test/features/object_detection test/shared/assistance_contracts/object_detection_contract_test.dart
 ```
 
 N1 review PR N2 theo kế hoạch nhóm. N2 đồng thời review phần N3 với trọng tâm
