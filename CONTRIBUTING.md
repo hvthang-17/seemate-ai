@@ -9,11 +9,10 @@ instructions. Preserve unrelated work in dirty worktrees.
 
 - Keep feature code in `data/domain/presentation`.
 - Put business rules in use cases and data access behind repositories.
-- Use injectable `*ViewModel` classes for feature presentation state.
-- Keep shared state in Riverpod providers/notifiers.
+- Compose dependencies with GetIt/Injectable. Riverpod owns feature state and notifiers.
 - Use `AsyncValue<T>` for loading, data, and error.
 - Keep ephemeral widget-only state in the widget.
-- Pass view models at the route boundary.
+- Build screens in routes and read providers under the app’s `ProviderScope`.
 - Localize every production user-facing string.
 - Never show raw exceptions to users.
 - Dispose owned effects, subscriptions, connections, timers, and lifecycle

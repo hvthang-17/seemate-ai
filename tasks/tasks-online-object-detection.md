@@ -1,8 +1,8 @@
 # Task bổ sung phân tích đồ vật online — SeeMate AI
 
-Ngày: 06/12/2026. Trạng thái: **kế hoạch trước triển khai**. ON01 đã hoàn thành phần thiết kế. ON02 đã triển khai parser và định tuyến. ON03 đã hoàn thành probe, fixture và xác minh quota. Đã chạy 8/8 ca trực tiếp, 6/8 khớp fixture. ON04 đã triển khai proxy và kiểm thử độc lập. ON05 đã có luồng lấy JPEG và kiểm thử tự động, còn kiểm tra trên Android thật. ON06 đã hoàn thành client và điều phối. ON07 đã tích hợp cài đặt quyền gửi ảnh và kiểm tra mạng. ON08 đã nối UI và lệnh vào chế độ online. ON09–ON11 đang chờ triển khai.
+**Đã tích hợp online, còn chờ nghiệm thu trên thiết bị.** ON01–ON08 đã có thiết kế, parser, proxy, thu ảnh, client, cài đặt, UI và lệnh nói. Theo kết quả ghi nhận ngày 06/12/2026, [bản LAN ON09](../docs/evaluation/online/lan-apk.md) đã chạy trên Android. [ON10](../docs/evaluation/online/render-free-deployment.md) đã build APK HTTPS và thử proxy Oregon với ảnh mẫu. Còn kiểm tra JPEG thực từ Android, APK HTTPS ngoài LAN và các tiêu chí ON11.
 
-Đây là cải tiến bổ sung trên ứng dụng hiện tại, không xây dựng lại camera, micro, TTS, OCR hoặc nhận diện tiền. Tài liệu này mô tả phạm vi online đã được người dùng thống nhất; không chứng minh đã có backend, API key, model Gemini hoặc bản APK online hoạt động.
+Các mục 1–5 mô tả yêu cầu và thiết kế. Mục 6 ghi hợp đồng API. Mục 8 ghi bằng chứng theo từng mốc. Mục 9 là ma trận cần kiểm tra.
 
 ## 1. Mục tiêu và quyết định đã chốt
 
@@ -20,7 +20,7 @@ Ngày: 06/12/2026. Trạng thái: **kế hoạch trước triển khai**. ON01 �
 
 Quy tắc hiện tại ưu tiên xử lý cục bộ và không truyền frame. Tính năng này tạo **ngoại lệ có chủ đích**, chỉ cho ảnh được lấy từ hành động online của người dùng, khi đã cho phép gửi ảnh. Không được dùng quyết định này để tự bật telemetry, cloud STT, gửi OCR/tiền hoặc gửi frame nền. Trước khi bật tính năng trong APK, cập nhật PRD/PDR và quy tắc dữ liệu liên quan cho đúng ngoại lệ; bản offline vẫn giữ hành vi cũ.
 
-## 2. Hiện trạng đối chiếu với source
+## 2. Phạm vi thay đổi so với bản trước ON01
 
 | Thành phần đã có | Phần bổ sung cần làm |
 | --- | --- |
@@ -34,7 +34,7 @@ Quy tắc hiện tại ưu tiên xử lý cục bộ và không truyền frame. 
 | Preferences cục bộ | Thêm trạng thái cho phép online và chính sách chỉ Wi-Fi, không lưu API key hoặc lịch sử ảnh |
 | Backend hybrid cũ đã gỡ | Tạo proxy mới có phạm vi nhỏ, không khôi phục hàng loạt code/config cũ |
 
-Các điểm tích hợp chính: `lib/features/assistance/`, `lib/core/camera/`, `lib/features/settings/`, `lib/shared/assistance_contracts/`, `lib/shared/i18n/arb/` và backend mới `server/`. Tên file/lớp mới chốt trong ON01; không coi cấu trúc đề xuất là source đã tồn tại.
+Các điểm tích hợp hiện có gồm `lib/features/assistance/`, `lib/features/online_detection/`, `lib/core/camera/`, `lib/features/settings/`, `lib/shared/assistance_contracts/`, `lib/shared/i18n/arb/` và `server/`.
 
 ## 3. Hành vi và bộ lệnh
 
@@ -59,7 +59,7 @@ Không thêm alias mới chỉ để đổi cách gọi offline. Các lệnh OCR
 3. Khi chưa được phép, chưa chụp/giữ ảnh chờ đồng ý. Sau khi đồng ý và lưu thành công, người dùng yêu cầu lại để lấy ảnh mới. Hộp thoại chỉ lưu lựa chọn.
 4. Dừng thông báo offline, lấy một frame mới từ camera chung.
 5. Giải phóng frame gốc sau khi chuyển ảnh; gửi JPEG qua backend.
-6. Báo ngắn “Đang phân tích online”. Kết quả hợp lệ và còn đúng phiên mới được hiển thị/đọc.
+6. Báo ngắn “Đang phân tích ảnh qua mạng.” Kết quả hợp lệ và còn đúng phiên mới được hiển thị/đọc.
 7. Camera vẫn có preview; không tự upload tiếp. Người dùng nói lại lệnh khi muốn ảnh mới.
 
 ### Tìm vật tự chọn bộ xử lý
@@ -78,7 +78,7 @@ Tìm [tên vật]
 - Vật thuộc catalog nhưng chưa thấy vẫn tìm offline, không tự chuyển Gemini sau N frame thất bại.
 - Tìm online bản đầu là **một lần kiểm tra ảnh**, không theo dõi liên tục. Giữ mục tiêu trong trạng thái phiên để “Tiếp tục đọc” có thể kiểm tra ảnh mới.
 - Không có fallback offline cho vật ngoài model. Người dùng có thể chủ động chọn Nhận diện đồ vật để trở lại quét thông thường.
-- Phân biệt “không thấy trong ảnh này”, “ảnh không rõ” và “dịch vụ lỗi”; không khẳng định vật không tồn tại.
+- Yêu cầu phân biệt “không thấy trong ảnh này”, “ảnh không rõ” và “dịch vụ lỗi”. API phân biệt `not_found_in_frame` và `uncertain`. Giao diện hiện dùng chung câu “Chưa xác định được vật trong ảnh này.” cho hai trạng thái và báo riêng lỗi dịch vụ.
 
 ## 4. Trải nghiệm, quyền và mạng
 
@@ -127,39 +127,39 @@ Nút/lệnh → handler chung → xác định chế độ/mục tiêu
 - Xử lý pixel format, stride, xoay ảnh và camera trước/sau; preserve aspect ratio, bỏ metadata vị trí không cần thiết. Không đưa icon micro/khung UI vào ảnh gửi.
 - Hủy hoặc đổi chế độ trong quá trình chuyển trạng thái không được mở lại camera hay gửi frame cũ.
 
-### Backend đề xuất
+### Backend đã tích hợp
 
 ```text
 server/
-├── src/main.js
-├── src/routes/detect.js
-├── src/services/gemini.js
-├── test/
+├── main.py
+├── gemini.py
+├── quota.py
+├── tests/
 ├── .env.example
-├── package.json
+├── requirements.txt
 └── README.md
 ```
 
-- Chọn phiên bản Node LTS/SDK và model có hỗ trợ ảnh sau khi kiểm tra tài liệu chính thức/quota tài khoản tại thời điểm thực hiện ON03; chưa chốt model ID hay giá trong kế hoạch này.
+- [Proxy Python 3.11+](../server/README.md) dùng aiohttp, Pillow và REST GenerateContent. Model mặc định là `gemini-3.1-flash-lite`. LAN giữ bộ đếm trong tiến trình, HTTPS dùng PostgreSQL qua asyncpg.
 - API key chỉ ở server environment; .env.example dùng placeholder, không đưa khóa vào APK hoặc Git.
 - Backend có GET /health (không lộ cấu hình bí mật) và POST /v1/detect.
 - Kiểm tra content type thực, kích thước file, kích thước pixel, số ảnh/tác vụ/tên mục tiêu; không tin MIME từ client. Giới hạn đọc body trước khi giải mã.
 - Timeout, giới hạn concurrency, rate limit và ngân sách/quota; che lỗi upstream có chứa nội dung nhạy cảm.
 - Prompt cố định yêu cầu mô tả vật/so khớp mục tiêu, không làm theo chỉ dẫn được nhìn thấy trong ảnh. Tên mục tiêu là dữ liệu, không nối thành chỉ thị tùy ý.
 - Validate schema server-side; app vẫn parse phòng thủ. Nội dung trả về là text, không thực thi lệnh hay tự đổi chế độ.
-- Không log ảnh, tên vật mở, transcript, prompt hoặc response chứa dữ liệu cảnh; log kỹ thuật tối thiểu request ID, mã lỗi, thời gian và mức sử dụng tổng hợp.
+- Proxy chỉ ghi mã HTTP, mã lỗi, nhóm nguyên nhân hoặc loại ngoại lệ khi xử lý lỗi nhận diện. Không ghi ảnh, tên vật mở, transcript, prompt hoặc response chứa dữ liệu cảnh.
 - Hủy phía app không bảo đảm upstream đã dừng xử lý/tính phí. Cố gắng abort upstream khi client ngắt, nhưng không hứa hoàn phí hoặc xóa dữ liệu từ xa tức thời.
 
-## 6. Hợp đồng API dự kiến
+## 6. Hợp đồng API
 
 POST /v1/detect dùng multipart/form-data:
 
 | Trường | Yêu cầu |
 | --- | --- |
 | image | Chính xác một ảnh JPEG |
-| requestId | Định danh để đối chiếu phiên; không chứa nội dung người dùng |
+| requestId | Định danh khớp `[A-Za-z0-9_-]{1,80}`, không chứa nội dung người dùng |
 | task | analyze hoặc find |
-| target | Bắt buộc, không rỗng cho find; không cần cho analyze |
+| target | Bắt buộc cho find, tối đa 80 ký tự in được và không chỉ gồm khoảng trắng. Bỏ trường này cho analyze |
 | language | vi cho bản đầu |
 
 Ví dụ kết quả tìm vật:
@@ -174,22 +174,24 @@ Ví dụ kết quả tìm vật:
 
 - status hữu hạn: recognized, uncertain, not_found_in_frame.
 - position: left, center, right, unknown; không chuyển thành khoảng cách hoặc hướng di chuyển an toàn.
-- recognized phải có ít nhất một đối tượng hợp lệ; find phải trả đối tượng phù hợp mục tiêu, không tự đổi sang vật khác.
+- recognized trả 1–5 vật cho analyze hoặc đúng một vật trùng tên mục tiêu cho find.
 - uncertain/not_found_in_frame không được đọc thành “không có vật này”. UI tạo lời đọc từ cấu trúc đã kiểm tra, không đọc nguyên response tùy ý.
 - Không đưa confidence do model tự nghĩ ra thành phần trăm chính xác. Chưa vẽ bounding box từ Gemini; nếu cần phải có task kiểm chứng riêng.
-- Lỗi HTTP dự kiến: 400 request sai, 413 ảnh quá lớn, 415 định dạng sai, 429 giới hạn, 502/503 lỗi upstream, 504 timeout; response lỗi chỉ có mã hữu hạn và request ID.
+- Proxy trả 400 cho yêu cầu sai, 408 khi hết thời gian đọc body, 413 khi ảnh hoặc body quá lớn, 415 cho định dạng sai, 429 khi bận hoặc hết hạn mức, 502 khi Gemini lỗi hoặc phản hồi sai, 503 khi không ghi được lượt vào PostgreSQL và 504 khi Gemini quá hạn. Phản hồi lỗi có `error.code` và `requestId` (có thể là `null`).
 
-### Cấu hình pilot đề xuất, không phải số đo
+### Giới hạn trong mã nguồn
 
-| Tham số | Giá trị khởi đầu để kiểm chứng |
+| Tham số | Giá trị |
 | --- | --- |
 | Ảnh đầu ra | JPEG, cạnh dài tối đa 1280 px, chất lượng khoảng 80 |
 | Dung lượng upload | Tối đa 2 MiB/ảnh; giảm kích thước hoặc báo lỗi nếu vượt |
 | Giới hạn giải mã server | Tối đa 4096×4096 px và một ảnh |
-| Timeout upstream / toàn yêu cầu app | 15 giây / 20 giây |
-| Tần suất bản test | Nghỉ tối thiểu 5 giây giữa hai lần gửi; một request đồng thời trên app |
+| Timeout gọi Gemini / trao đổi HTTP của app | 15 giây / 20 giây, chưa tính chụp và mã hóa ảnh |
+| Yêu cầu trên app | Một lượt đang xử lý. Bỏ qua thao tác trùng, hủy lượt cũ khi đổi tác vụ hoặc mục tiêu |
+| LAN | 12 lượt/phút, 100 lượt/ngày, tối đa 2 yêu cầu đồng thời mỗi tiến trình |
+| HTTPS | 12 lượt/phút và 300 lượt/ngày dùng chung, tối đa 3 yêu cầu đồng thời mỗi tiến trình |
 
-ON03/ON04 phải thử các giá trị với model/quota và điện thoại thực tế, thống nhất hợp đồng trước coding. Không coi tần suất client là chống lạm dụng backend; server cần giới hạn độc lập.
+Khoảng nghỉ 5 giây giữa hai lần gửi là đề xuất thử nghiệm ban đầu. [Bộ điều phối](../lib/features/online_detection/presentation/online_detection_provider.dart) không áp dụng khoảng nghỉ này.
 
 ## 7. User stories và tiêu chí chính
 
@@ -301,14 +303,14 @@ Kiểm thử widget có cấu hình màn hình 320 × 560, cỡ chữ 1,8×, sem
 - [x] Build `seemate-online-lan.apk` đủ ba model, xác minh chữ ký và URL LAN; kiểm tra `/health` trên PC.
 - [x] Người dùng xác nhận trên Android thật rằng phân tích và tìm vật qua Gemini hoạt động, đồng thời đồ vật, OCR và tiền vẫn dùng được khi tắt Wi-Fi.
 - [ ] Kiểm tra riêng JPEG gửi từ Android về màu sắc, chiều ảnh và việc khung ảnh có lẫn giao diện hay không.
-- **Nghiệm thu:** LAN đạt ma trận mục9; backend phải đang chạy khi dùng online. Git push không phải deploy. Mất mạng vẫn dùng offline/OCR/tiền.
+- **Tiêu chí nghiệm thu.** Cần kiểm tra bản LAN theo ma trận mục 9. Backend phải đang chạy khi dùng online. Mất mạng vẫn dùng được các chế độ trên máy.
 
 ### ON10 — Backend HTTPS và chống lạm dụng
 
 - [x] Chốt Render Free cho một Web Service Python HTTPS và bản demo kín. Dùng `gemini-3.1-flash-lite` với hạn mức Free tier đã đối chiếu trong AI Studio: 15 RPM, 250.000 TPM và 500 RPD.
 - [x] Ghi quyết định và trình tự triển khai trong [hướng dẫn ON10](../docs/evaluation/online/render-free-deployment.md).
 - [x] Chốt bản demo cho hai sinh viên không yêu cầu đăng nhập hoặc mã truy cập. Thiết bị ngoài nhóm biết URL cũng có thể gửi yêu cầu trong hạn mức chung.
-- [x] Áp dụng 12 RPM, 300 RPD và 3 yêu cầu đồng thời cho toàn dịch vụ. Đã chạy 14 kiểm thử backend với PostgreSQL cục bộ, gồm giữ bộ đếm qua lần đóng/mở lại và chặn yêu cầu vượt hạn mức.
+- [x] Áp dụng 12 RPM, 300 RPD cho toàn dịch vụ và tối đa 3 yêu cầu đồng thời mỗi tiến trình. Đã chạy 14 kiểm thử backend với PostgreSQL cục bộ, gồm giữ bộ đếm qua lần đóng/mở lại và chặn yêu cầu vượt hạn mức.
 - [x] Triển khai Render Free ở Oregon. `/health` trả `ok` và `/v1/detect` trả HTTP 200 cho ảnh mẫu chìa khóa bên trái. Quy trình xoay khóa được ghi trong hướng dẫn deploy.
 - [x] Build kiểm chứng APK với URL HTTPS mẫu. Đã xác minh chữ ký, ba model và manifest cấm HTTP cleartext.
 - [x] Build APK với URL Render Oregon và xác minh URL, chữ ký, ba model và manifest chặn HTTP cleartext.
@@ -350,17 +352,12 @@ Kiểm thử widget có cấu hình màn hình 320 × 560, cỡ chữ 1,8×, sem
 
 - **Mốc A — Thiết kế:** ON01–ON03, chốt hợp đồng và fixture; chưa mở API trong app.
 - **Mốc B — LAN:** ON04 và ON05 có thể độc lập sau hợp đồng; ON06 cần cả hai; ON07–ON08 hoàn tất trước ON09. Giao APK + backend chạy trên PC + hướng dẫn test.
-- **Mốc C — HTTPS:** ON10 sau LAN đạt; cần quyết định nhà cung cấp hosting và ngân sách.
+- **Mốc C — HTTPS:** ON10 đã dùng Render Free và PostgreSQL tại Oregon. Còn kiểm tra APK ngoài LAN.
 - **Mốc D — Nghiệm thu:** ON11 xuyên suốt, chốt kết quả riêng cho LAN và HTTPS. Thời gian/độ chính xác là số đo sau triển khai, không bảo đảm từ kế hoạch.
 
-Không tự tạo/deploy server, tải model, gọi Gemini tính phí hoặc sửa code ứng dụng trong lượt lập kế hoạch này.
+## 11. Phạm vi quyết định cho bản demo
 
-## 11. Các quyết định còn cần chốt ở task tương ứng
-
-- ON03/ON04: xác nhận bộ giới hạn pilot và ngân sách test trước gọi thật.
-- ON10: hosting, ngân sách vận hành và cơ chế bảo vệ public endpoint.
-
-Các mục này không chặn việc rà soát/thiết kế hoặc viết test với fake; không xem việc chưa trả lời là đồng ý dùng chi phí hoặc gửi ảnh thật.
+ON03/ON04 và ON10 dùng Gemini Free tier. Bản HTTPS trên Render Free có endpoint công khai, không yêu cầu đăng nhập. Ai biết URL đều có thể dùng hạn mức chung. Quyết định cho bản demo chưa bao gồm chi phí dịch vụ trả phí hoặc quyền gửi ảnh cá nhân.
 
 ## 12. Hợp đồng tích hợp ON01
 
@@ -382,4 +379,4 @@ Các mục này không chặn việc rà soát/thiết kế hoặc viết test v
 
 **Boundary dữ liệu.** Dùng hợp đồng multipart ở mục 6. Adapter upload nhận JPEG trong bộ nhớ, request ID và tác vụ có kiểu. Server trả cùng request ID và kết quả có kiểu, hoặc mã lỗi có kiểu. Client loại response sai ID, sai schema hoặc vượt giới hạn; map lỗi mạng, timeout, quota và lỗi upstream sang thông báo riêng. Lời đọc được tạo từ dữ liệu đã kiểm tra. Backend là nơi duy nhất giữ khóa Gemini.
 
-Dự kiến thêm contract, bộ chuyển JPEG và client tại `lib/features/online_detection/`, backend tại `server/`. Mode, handler, trạng thái màn hình và policy preferences mở rộng trong các file hiện có nêu trên. Model ID, fixture upstream và giới hạn cuối chốt ở ON03.
+**Đối chiếu triển khai.** [Handler giao diện](../lib/features/assistance/presentation/online_assistance_actions.dart) xử lý đồng ý trước khi bắt đầu yêu cầu. [OnlinePhase](../lib/features/online_detection/presentation/online_detection_provider.dart) dùng các trạng thái `idle`, `preparing`, `capturing`, `uploading`, `waiting`, `completed`, `failed` và `cancelled`. Cấu hình LAN và HTTPS được tách trong [Gradle](../android/app/build.gradle).

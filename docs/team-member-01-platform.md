@@ -155,7 +155,8 @@ bootstrap và workflow đúng trạng thái mới.
   do N2 giao; OCR bundled config do N3 giao. Không tự đổi adapter của họ.
 - Ngăn 5 dịch vụ telemetry trong PRD được khởi tạo/thu thập ở cấu hình MVP,
   giữ cache/DI cần thiết hoạt động. Kiểm tra lỗi Firebase absent vẫn khởi động được.
-- Thêm trigger pull request và bước test thực thi; giữ analysis/staging build;
+- Các trigger đang bị chú thích. Bật trigger pull request và kiểm tra bước
+  `flutter test` đã khai báo cùng analysis/staging build,
   chứng minh một PR lỗi test bị chặn ở check. Required checks trên hosting chỉ
   được ghi đã bật khi có quyền và đã kiểm chứng; giữ debug signing đúng mô tả.
 
@@ -209,7 +210,7 @@ flutter test
 flutter build apk --release -t lib/main_staging.dart
 ```
 
-Các đường dẫn test mới ở trên chưa tồn tại; chỉ thêm focused-test command sau
-khi tạo file, không coi ví dụ đường dẫn là test đã được chạy. PR phải đính kèm
+Có thể chạy riêng `flutter test test/core/camera test/features/assistance`.
+PR phải đính kèm
 commit/test output và checklist thiết bị; điều kiện push khác nhau với WIP/draft
 và ready-for-review như kế hoạch chung.

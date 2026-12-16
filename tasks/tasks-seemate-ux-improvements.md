@@ -6,12 +6,12 @@ Tài liệu này chỉ quản lý các thay đổi tăng dần trên ứng dụn
 xây dựng lại ứng dụng. Yêu cầu sản phẩm nền vẫn thuộc [PRD](prd-seemate-ai.md).
 Ưu tiên micro giữ–thả; mọi task dưới đây chỉ hoàn thành khi có bằng chứng kiểm chứng.
 
-Updated 2026-11-30. Status: proposed requirements and unchecked implementation
-tasks; this section does not claim the commands below already work. Audit existing
-commands and preferences before implementation. This plan extends the existing
-assistance flows; it does not expand model object coverage or add cloud speech.
+The original baseline and planned commands below describe the 2026-11-30
+work. The delivery table and device-feedback revision record later changes.
+For the current [command list](../README.md#các-lệnh-nói) and optional
+[online analysis](tasks-online-object-detection.md), see the linked guides.
 
-### Existing baseline and incremental scope
+### Original baseline and incremental scope
 
 Source review on 2026-11-30: this is an improvement backlog, not a replacement
 application. Preserve the existing assistance screen, Riverpod notifiers, shared
@@ -39,7 +39,7 @@ Chụp ảnh, Chụp và đọc văn bản and Về màn hình chính even where
 
 - One assistance screen: camera in the middle, transparent outline microphone
   centered over the preview, short result below, four fixed-order actions
-  (Đồ vật, Tìm vật, Đọc chữ, Đọc tiền). Following device feedback, the microphone
+  (Nhận diện đồ vật, Tìm đồ vật, Đọc văn bản, Nhận diện tiền). Following device feedback, the microphone
   also pauses speech; the separate bottom Stop/Resume button is removed.
 - The microphone has contrasting light/dark outlines and a large touch area;
   its overlay must not appear in frames sent to recognition models.
@@ -77,8 +77,9 @@ Chụp ảnh, Chụp và đọc văn bản and Về màn hình chính even where
 Mode switching and speed commands are available from all four modes, without
 an extra confirmation step. Normalize case, whitespace and ordinary punctuation
 at the parsing boundary; do not use unrestricted fuzzy matching for actions.
-Resolve complete command phrases before target-name parsing. Unsupported targets
-and unrecognized speech retain the current mode and receive a short explanation.
+Resolve complete command phrases before target-name parsing. Unknown commands
+receive a short explanation. Targets outside the 16 local classes now use the
+[online search policy](tasks-online-object-detection.md) on configured builds.
 
 Rate adjustments reuse the existing persisted preference, default, bounds and
 step when available. Audit and document their actual values before coding; do not
@@ -213,7 +214,8 @@ This revision supersedes the earlier dedicated bottom Stop/Resume design.
   accessible microphone pause action. Update TalkBack semantics/instructions.
 - Use identical preview geometry in idle, recognition, OCR, banknote and camera
   startup/error states. Expand preview height and preserve native aspect ratio
-  with contain/letterboxing rather than stretching or cropping the image.
+  using [BoxFit.cover](../lib/features/assistance/presentation/assistance_camera_panel.dart).
+  The preview fills the viewport and may crop the edges.
 - Banknote main panel retains denomination/state and critical failures, removing
   warning prose, technical expansion, Repeat and Resume buttons. Legal/model
   documentation remains. Camera permission/failure instructions stay accessible.

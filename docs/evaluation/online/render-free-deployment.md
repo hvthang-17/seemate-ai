@@ -10,9 +10,9 @@
 
 - Chạy một Python Web Service trên Render Free cho đợt thử của hai sinh viên. Giữ Gemini ở Free tier.
 - Dùng model `gemini-3.1-flash-lite`. Ảnh AI Studio của project hiển thị 15 lượt/phút, 250.000 token/phút và 500 lượt/ngày. Đây là hạn mức ở thời điểm người dùng xác nhận. [Hạn mức Gemini](https://ai.google.dev/gemini-api/docs/rate-limits)
-- Hạn mức proxy toàn dịch vụ là 12 lượt/phút và 300 lượt/ngày. Xử lý tối đa 3 yêu cầu cùng lúc. Phân tích online và tìm vật ngoài model dùng chung hạn mức. Giữ bộ đếm qua lần khởi động lại và dùng mốc ngày Pacific của Gemini.
+- Hạn mức proxy toàn dịch vụ là 12 lượt/phút và 300 lượt/ngày. Mỗi tiến trình xử lý tối đa 3 yêu cầu cùng lúc. Phân tích online và tìm vật ngoài model dùng chung hạn mức. Giữ bộ đếm qua lần khởi động lại và dùng mốc ngày Pacific của Gemini.
 - Bản demo không yêu cầu đăng nhập hoặc mã truy cập. `/v1/detect` là endpoint công khai, nên ai biết URL đều có thể dùng quota chung. Chỉ chia sẻ APK trong nhóm và tạm ngưng Web Service khi kết thúc đợt thử.
-- Chỉ bản demo HTTPS được cấp quyền mạng theo cấu hình online. Bản này dùng endpoint HTTPS `/v1/detect`, mặc định **Chỉ gửi qua Wi-Fi**. Người dùng có thể tắt tùy chọn để cho phép dữ liệu di động. Khóa Gemini chỉ đặt trong Environment của Render.
+- Bản demo HTTPS và [bản LAN](lan-apk.md) đều có quyền `INTERNET`. Bản HTTPS chặn HTTP và dùng endpoint HTTPS `/v1/detect`. Mặc định ứng dụng tắt phân tích online và bật **Chỉ gửi qua Wi-Fi**. Người dùng có thể tắt tùy chọn này để cho phép dữ liệu di động. Khóa Gemini của bản HTTPS chỉ đặt trong Environment của Render.
 
 ## 1. Kiểm tra mã nguồn trước khi deploy
 
@@ -20,9 +20,10 @@
 2. Dùng PostgreSQL cho bộ đếm. Hệ thống tệp cục bộ của Render Free mất dữ liệu khi dịch vụ ngủ hoặc khởi động lại. [Render Free](https://render.com/docs/free)
 3. Dùng cấu hình build APK HTTPS riêng, có đủ model offline và quyền `INTERNET`. Script truyền `SEEMATE_ONLINE_DETECT_URL` và giữ cấu hình LAN ở bản riêng.
 
-Lệnh kiểm thử từ thư mục gốc dự án:
+Chạy từ thư mục gốc dự án. Để chạy cả hai test PostgreSQL, đặt `SEEMATE_TEST_DATABASE_URL` theo [hướng dẫn backend](../../../server/README.md#cấu-hình-on10). Nếu thiếu biến này, hai test sẽ bị bỏ qua.
 
 ```powershell
+python -m pip install -r server/requirements.txt
 python -m unittest discover -s server/tests -v
 flutter analyze
 flutter test
@@ -46,7 +47,7 @@ Gần ngày demo, tạo **New → Postgres → Free**, rồi tạo **New → Web
 
 Giữ thư mục gốc để proxy tìm được prompt và schema. Nhập secret trực tiếp trên Render. Khi xoay khóa, cập nhật secret, deploy lại, xác minh một lượt phân tích ảnh mẫu rồi thu hồi khóa cũ. [Render Web Services](https://render.com/docs/web-services) · [Secrets](https://render.com/docs/configure-environment-variables) · [Health checks](https://render.com/docs/health-checks)
 
-Build bản demo Oregon từ PowerShell ở thư mục gốc. Thay hostname nếu dịch vụ được tạo lại.
+Chuẩn bị model và runtime theo [hướng dẫn bản tích hợp](../banknote/integrated-test.md), sau đó build bản demo Oregon từ PowerShell ở thư mục gốc. Thay hostname nếu dịch vụ được tạo lại.
 
 ```powershell
 & ./tool/banknote/build_integrated_test.ps1 -HttpsEndpoint 'https://seemate-ai-oregon.onrender.com/v1/detect'

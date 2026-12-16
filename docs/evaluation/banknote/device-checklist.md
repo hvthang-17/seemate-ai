@@ -1,6 +1,6 @@
 # Phiếu thử camera trên Realme5i
 
-Chỉ áp dụng bản đánh giá riêng. Không coi bảng trống là test pass.
+Dùng phiếu riêng cho từng APK. Ô chưa thử không phải kết quả đạt.
 Ghi APK/model SHA, thiết bị, ngày và cấu hình trước khi thử. Không ghi số sê-ri.
 
 | Mệnh giá | Mặt trước | Mặt sau | Lặp cùng tờ | Đổi tờ | Ghi chú lỗi |
@@ -25,4 +25,6 @@ quyền camera bị thu hồi, thiếu giọng Việt offline và airplane mode.
 Model có thể nhận ảnh/bản in tờ tiền như tiền; không xác thực thật/giả.
 Phiếu nhanh này không thay dataset pilot360ảnh và negative100ảnh trong PRD.
 
-Bản đánh giá camera dùng entrypoint `lib/main_banknote_evaluation.dart`, package riêng `.banknotespike`. Bấm Bắt đầu rồi đưa từng tờ vào; Dừng/Tiếp tục/Nghe lại kiểm soát giọng. Không ghi đè ứng dụng chính và chưa có lệnh nói kích hoạt chế độ tiền.
+Bản chẩn đoán dùng entrypoint `lib/main_banknote_evaluation.dart`, package riêng `.banknotespike`. Bấm Bắt đầu rồi đưa từng tờ vào; Dừng/Tiếp tục/Nghe lại kiểm soát giọng.
+
+Với [bản tích hợp](integrated-test.md), chọn hoặc nói “Nhận diện tiền”. Chạm nhanh khung camera để dừng. Chọn lại chế độ hoặc nói “Tiếp tục đọc” để quét mới. Chỉ chấp nhận lặp mệnh giá sau khoảng 2 giây nếu khung hình mới vẫn xác nhận kết quả.

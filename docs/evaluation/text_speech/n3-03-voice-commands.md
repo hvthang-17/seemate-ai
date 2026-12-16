@@ -2,7 +2,7 @@
 
 Bản đánh giá Android dùng **Zipformer Vietnamese 30M int8 (2026-02-09)**
 qua **Sherpa-ONNX 2.0.1**. Trình nhận dạng xử lý toàn bộ lượt nghe trong bộ
-nhớ. Dart chỉ điều phối kết quả khớp một trong sáu nhóm lệnh đã khai báo.
+nhớ. Xem [lệnh hiện hỗ trợ](../../../README.md#các-lệnh-nói). Phần kết quả cuối tài liệu ghi riêng các lần thử trên APK cũ.
 
 ## Đóng gói APK
 
@@ -40,8 +40,10 @@ có giấy phép Apache 2.0 riêng.
 
 ## Kiểm thử trên máy
 
-Chạm **Nói lệnh** và đợi máy rung rồi nói. App thu PCM mono 16 kHz
-khoảng 5 giây theo cấu hình mặc định rồi mới giải mã. App tạm ngừng
+Giữ vùng micro trên khung camera, đợi rung rồi nói và thả tay để xử lý.
+Chạm nhanh chỉ dừng đọc. Với TalkBack, kích hoạt lần đầu để bắt đầu, lần nữa
+để kết thúc. [Nút micro](../../../lib/features/assistance/presentation/voice_command_button.dart)
+đặt thời gian thu PCM mono 16 kHz tối đa 10 giây. App tạm ngừng
 TTS trước khi nghe và giữ âm thanh trong bộ nhớ. Hủy lượt nghe chặn
 kết quả cũ. Khi từ chối quyền micro, nút chạm và TalkBack vẫn dùng được.
 
@@ -49,11 +51,11 @@ kết quả cũ. Khi từ chối quyền micro, nút chạm và TalkBack vẫn d
 | --- | --- |
 | Nhận diện đồ vật | Chuyển sang nhận diện và mở camera khi có quyền |
 | Tìm chai nước | Mở tìm vật và chọn chai nước |
-| Tìm ví tiền | Báo mục tiêu ngoài phạm vi 16 lớp, giữ chế độ hiện tại |
+| Tìm ví tiền | Ngoài 16 lớp. Bản không có backend báo không khả dụng. Bản online kiểm tra sự đồng ý và mạng trước khi gửi ảnh |
 | Đọc văn bản | Mở preview, chờ lệnh Chụp |
 | Chụp | Lấy một frame khi đang đọc văn bản. Ngoài chế độ này, hiển thị hướng dẫn |
 | Dừng đọc | Dừng phát, hủy OCR đang xử lý và giữ phản hồi nhận diện ở trạng thái dừng |
-| Quay lại | Về màn hình chọn chế độ, đóng camera và dừng công việc của chế độ trước |
+| Quay lại | Đóng cài đặt nếu đang mở. Từ màn hình hỗ trợ, về chế độ chờ và dừng phiên hiện tại |
 
 Thử thêm câu ngoài danh sách và tiếng nền để phát hiện lệnh kích hoạt nhầm.
 
